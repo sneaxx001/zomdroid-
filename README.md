@@ -14,6 +14,8 @@
 - Supports **Lua mods**
 - Supports **external controllers** with remapping and input preview
 - Supports **multiplayer** (direct IP connect, no Steam relay)
+- **One-click install from a direct link**: paste a link to your own Linux game `.zip` on the new-instance screen — the launcher downloads it (resumable) and installs the game. No game files are shipped or hosted by this project; you must own a licensed copy.
+- **Bundled Java mods**: ZombieBuddy (loaded as a `-javaagent` from the game folder, per the official Linux install method), ZBBetterFPS ("Better FPS", assembled from the author's GitHub repo with pre-seeded `~/.zombie_buddy/mod_approvals.json`), and Project Viewpoint via Workshop `.zip` import from the instance menu (optional, off by default, heavy on mobile GPUs).
 
 [Discord](https://discord.gg/dv28MgtaNn)
 

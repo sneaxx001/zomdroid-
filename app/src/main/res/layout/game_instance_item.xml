@@ -12,44 +12,75 @@
     app:strokeColor="?attr/colorOutlineVariant"
     app:strokeWidth="1dp">
 
-    <androidx.constraintlayout.widget.ConstraintLayout
+    <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="@dimen/list_item_height">
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:minHeight="76dp"
+        android:orientation="horizontal"
+        android:paddingStart="12dp"
+        android:paddingTop="10dp"
+        android:paddingEnd="8dp"
+        android:paddingBottom="10dp">
 
-        <TextView
-            android:id="@+id/game_instance_item_name_tv"
+        <FrameLayout
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:background="@drawable/bg_instance_icon">
+
+            <ImageView
+                android:layout_width="24dp"
+                android:layout_height="24dp"
+                android:layout_gravity="center"
+                android:contentDescription="@null"
+                android:src="@drawable/mt_icon_stack"
+                app:tint="?attr/colorOnPrimaryContainer"/>
+        </FrameLayout>
+
+        <LinearLayout
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginStart="@dimen/list_item_leading_space"
-            android:ellipsize="end"
-            android:maxLines="1"
-            android:textAppearance="?attr/textAppearanceTitleMedium"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toTopOf="parent"
-            app:layout_constraintEnd_toStartOf="@id/game_instance_item_launch_ib"
-            app:layout_constraintBottom_toBottomOf="parent"
-            tools:text="Placeholder Text"/>
+            android:layout_marginStart="12dp"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/game_instance_item_name_tv"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:textAppearance="?attr/textAppearanceTitleMedium"
+                tools:text="Placeholder Text"/>
+
+            <TextView
+                android:id="@+id/game_instance_item_status_tv"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:textAppearance="?attr/textAppearanceBodySmall"
+                android:textColor="?attr/colorOnSurfaceVariant"
+                tools:text="Build 42 • ZombieBuddy"/>
+        </LinearLayout>
 
         <ImageButton
             android:id="@+id/game_instance_item_launch_ib"
-            style="@style/AppTheme.ImageButton"
-            android:layout_marginEnd="4dp"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:background="@drawable/bg_play_button"
             android:contentDescription="@null"
+            android:scaleType="center"
             android:src="@drawable/mt_icon_play"
-            app:layout_constraintTop_toTopOf="parent"
-            app:layout_constraintEnd_toStartOf="@id/game_instance_item_settings_ib"
-            app:layout_constraintBottom_toBottomOf="parent" />
+            android:tint="@color/md_theme_onPrimary"/>
 
         <ImageButton
             android:id="@+id/game_instance_item_settings_ib"
             style="@style/AppTheme.ImageButton"
-            android:layout_marginEnd="@dimen/list_item_trailing_space"
+            android:layout_marginStart="4dp"
             android:contentDescription="@null"
-            android:src="@drawable/mt_icon_settings"
-            app:layout_constraintTop_toTopOf="parent"
-            app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintBottom_toBottomOf="parent"/>
-
-    </androidx.constraintlayout.widget.ConstraintLayout>
+            android:src="@drawable/mt_icon_settings"/>
+    </LinearLayout>
 
 </com.google.android.material.card.MaterialCardView>

@@ -26,6 +26,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowInsets;
 import android.widget.ImageButton;
+import android.widget.LinearLayout;
 import android.widget.PopupMenu;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -44,6 +45,7 @@ import androidx.navigation.Navigation;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.google.android.material.checkbox.MaterialCheckBox;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.zomdroid.C;
 import com.zomdroid.GameActivity;
@@ -54,6 +56,7 @@ import com.zomdroid.databinding.FragmentLauncherBinding;
 import com.zomdroid.databinding.TaskProgressDialogBinding;
 import com.zomdroid.game.GameInstance;
 import com.zomdroid.game.GameInstanceManager;
+import com.zomdroid.mods.ModPack;
 
 public class LauncherFragment extends Fragment {
     private static final String LOG_TAG = LauncherFragment.class.getName();
@@ -87,11 +90,17 @@ public class LauncherFragment extends Fragment {
                 return;
             if (state.isFinished) {
                 adapter.notifyDataSetChanged();
-                taskProgressDialog.dismiss();
+                updateEmptyState();
+                if (state.message != null) {
+                    showTaskFinishedDialog(state.title, state.message);
+                } else {
+                    taskProgressDialog.dismiss();
+                }
                 unbindInstallerService();
                 requireContext().stopService(new Intent(requireContext(), InstallerService.class));
             } else if (state.isFinishedWithError) {
                 adapter.notifyDataSetChanged();
+                updateEmptyState();
                 showTaskFinishedDialog(state.title, state.message);
                 unbindInstallerService();
                 requireContext().stopService(new Intent(requireContext(), InstallerService.class));
@@ -106,6 +115,18 @@ public class LauncherFragment extends Fragment {
                 if (!isGranted) {
                     // Explain to user why we need the permission?
                 }
+            });
+
+    private String pendingImportInstanceName;
+    private final ActivityResultLauncher<String> modZipLauncher =
+            registerForActivityResult(new ActivityResultContracts.GetContent(), uri -> {
+                if (uri == null || pendingImportInstanceName == null) return;
+                Intent intent = new Intent(requireContext(), InstallerService.class);
+                intent.putExtra(InstallerService.EXTRA_COMMAND, InstallerService.Task.IMPORT_MOD_ZIP.ordinal());
+                intent.putExtra(InstallerService.EXTRA_GAME_INSTANCE_NAME, pendingImportInstanceName);
+                intent.putExtra(InstallerService.EXTRA_MOD_ZIP_URI, uri);
+                pendingImportInstanceName = null;
+                requireContext().startForegroundService(intent);
             });
 
     @Override
@@ -134,10 +155,25 @@ public class LauncherFragment extends Fragment {
                 View itemView = holder.itemView;
 
                 TextView nameTv = itemView.findViewById(R.id.game_instance_item_name_tv);
+                TextView statusTv = itemView.findViewById(R.id.game_instance_item_status_tv);
                 ImageButton launchIb = itemView.findViewById(R.id.game_instance_item_launch_ib);
                 ImageButton settingsIb = itemView.findViewById(R.id.game_instance_item_settings_ib);
 
                 nameTv.setText(gameInstance.getName());
+
+                if (!gameInstance.isInstallationFinished()) {
+                    statusTv.setText(R.string.game_instance_status_installing);
+                } else if (!gameInstance.hasGameFiles()) {
+                    statusTv.setText(R.string.game_instance_status_broken);
+                } else {
+                    StringBuilder status = new StringBuilder(gameInstance.isBuild42() ? "Build 42" : "Build 41");
+                    if (ModPack.isZombieBuddyInstalled(gameInstance)) {
+                        status.append(" • ZombieBuddy");
+                    }
+                    status.append(" • ").append(getString(R.string.game_instance_status_ready));
+                    statusTv.setText(status);
+                }
+                launchIb.setAlpha(gameInstance.isInstallationFinished() ? 1f : 0.35f);
 
                 launchIb.setOnClickListener(v -> {
                     if (!gameInstance.isInstallationFinished()) {
@@ -191,7 +227,12 @@ public class LauncherFragment extends Fragment {
                         @Override
                         public boolean onMenuItemClick(MenuItem item) {
                             int itemId = item.getItemId();
-                            if (itemId == R.id.action_game_instance_manage_storage) {
+                            if (itemId == R.id.action_game_instance_install_mods) {
+                                showInstallModsDialog(gameInstance);
+                            } else if (itemId == R.id.action_game_instance_import_mod) {
+                                pendingImportInstanceName = gameInstance.getName();
+                                modZipLauncher.launch("application/zip");
+                            } else if (itemId == R.id.action_game_instance_manage_storage) {
                                 Uri folderUri = DocumentsContract.buildDocumentUri(C.STORAGE_PROVIDER_AUTHORITY, gameInstance.getHomePath());
                                 Intent intent = new Intent();
                                 intent.setAction(Intent.ACTION_VIEW);
@@ -230,17 +271,34 @@ public class LauncherFragment extends Fragment {
         };
         binding.gameInstancesRv.setLayoutManager(new LinearLayoutManager(getContext()));
         binding.gameInstancesRv.setAdapter(adapter);
+        updateEmptyState();
+
+        binding.launcherNewInstanceFab.setOnClickListener(v -> {
+            Navigation.findNavController(v).navigate(R.id.new_game_instance_fragment);
+        });
+
+        binding.launcherNewInstanceFab.setOnApplyWindowInsetsListener((v, windowInsets) -> {
+            Insets insets = windowInsets.getInsets(WindowInsets.Type.systemBars());
+            ViewGroup.MarginLayoutParams params = (ViewGroup.MarginLayoutParams) v.getLayoutParams();
+            int baseMargin = (int) (16 * requireContext().getResources().getDisplayMetrics().density);
+            params.bottomMargin = baseMargin + insets.bottom;
+            v.setLayoutParams(params);
+            return windowInsets;
+        });
 
         binding.gameInstancesRv.setOnApplyWindowInsetsListener(new View.OnApplyWindowInsetsListener() {
+            private int initialBottomPadding = -1;
+
             @NonNull
             @Override
             public WindowInsets onApplyWindowInsets(@NonNull View v, @NonNull WindowInsets windowInsets) {
+                if (initialBottomPadding < 0) initialBottomPadding = v.getPaddingBottom();
                 Insets insets = windowInsets.getInsets(WindowInsets.Type.systemBars());
                 v.setPadding(
                         v.getPaddingLeft(),
                         v.getPaddingTop(),
                         v.getPaddingRight(),
-                        insets.bottom
+                        initialBottomPadding + insets.bottom
                 );
 
                 return windowInsets;
@@ -295,6 +353,57 @@ public class LauncherFragment extends Fragment {
             updateDependencies();
         }
 
+    }
+
+    private void showInstallModsDialog(GameInstance gameInstance) {
+        LinearLayout container = new LinearLayout(requireContext());
+        container.setOrientation(LinearLayout.VERTICAL);
+        int padding = (int) (20 * requireContext().getResources().getDisplayMetrics().density);
+        container.setPadding(padding, padding / 2, padding, 0);
+
+        MaterialCheckBox zombieBuddyCb = new MaterialCheckBox(requireContext());
+        zombieBuddyCb.setText(R.string.mod_zombiebuddy_title);
+        zombieBuddyCb.setChecked(true);
+
+        MaterialCheckBox betterFpsCb = new MaterialCheckBox(requireContext());
+        betterFpsCb.setText(R.string.mod_betterfps_title);
+        betterFpsCb.setChecked(true);
+
+        MaterialCheckBox viewpointCb = new MaterialCheckBox(requireContext());
+        viewpointCb.setText(R.string.mod_viewpoint_title);
+        viewpointCb.setChecked(false);
+
+        container.addView(zombieBuddyCb);
+        container.addView(betterFpsCb);
+        container.addView(viewpointCb);
+
+        new MaterialAlertDialogBuilder(requireContext())
+                .setTitle(R.string.mods_dialog_title)
+                .setView(container)
+                .setCancelable(true)
+                .setPositiveButton(R.string.dialog_button_confirm, (dialog, which) -> {
+                    if (viewpointCb.isChecked()) {
+                        Toast.makeText(requireContext(), R.string.mod_viewpoint_not_included, Toast.LENGTH_LONG).show();
+                    }
+                    int modsMask = 0;
+                    if (zombieBuddyCb.isChecked()) modsMask |= ModPack.MOD_ZOMBIE_BUDDY;
+                    if (betterFpsCb.isChecked()) modsMask |= ModPack.MOD_BETTER_FPS;
+                    if (modsMask == 0) return;
+                    Intent intent = new Intent(requireContext(), InstallerService.class);
+                    intent.putExtra(InstallerService.EXTRA_COMMAND, InstallerService.Task.INSTALL_MODS.ordinal());
+                    intent.putExtra(InstallerService.EXTRA_GAME_INSTANCE_NAME, gameInstance.getName());
+                    intent.putExtra(InstallerService.EXTRA_MODS_MASK, modsMask);
+                    requireContext().startForegroundService(intent);
+                })
+                .setNegativeButton(R.string.dialog_button_cancel, null)
+                .create()
+                .show();
+    }
+
+    private void updateEmptyState() {
+        if (binding == null) return;
+        boolean empty = GameInstanceManager.requireSingleton().getInstances().isEmpty();
+        binding.launcherEmptyStateLl.setVisibility(empty ? View.VISIBLE : View.GONE);
     }
 
     private void showLegalNoticeDialog() {
@@ -397,6 +506,10 @@ public class LauncherFragment extends Fragment {
     public void onResume() {
         super.onResume();
 
+        if (adapter != null) {
+            adapter.notifyDataSetChanged();
+            updateEmptyState();
+        }
         bindInstallerService();
 
         IntentFilter filter = new IntentFilter();

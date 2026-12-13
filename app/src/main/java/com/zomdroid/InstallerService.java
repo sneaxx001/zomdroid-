@@ -28,8 +28,10 @@ import com.google.gson.Gson;
 import com.google.gson.reflect.TypeToken;
 import com.zomdroid.game.GameInstance;
 import com.zomdroid.game.GameInstanceManager;
+import com.zomdroid.mods.ModPack;
 
 import java.io.File;
+import java.io.FileInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.lang.reflect.Type;
@@ -45,6 +47,9 @@ public class InstallerService extends Service implements TaskProgressListener {
     public static final String EXTRA_COMMAND = "com.zomdroid.InstallerService.EXTRA_COMMAND";
     public static final String EXTRA_GAME_INSTANCE_NAME = "com.zomdroid.InstallerService.EXTRA_GAME_INSTANCE_NAME";
     public static final String EXTRA_ARCHIVE_URI = "com.zomdroid.InstallerService.EXTRA_ARCHIVE_URI";
+    public static final String EXTRA_DOWNLOAD_URL = "com.zomdroid.InstallerService.EXTRA_DOWNLOAD_URL";
+    public static final String EXTRA_MODS_MASK = "com.zomdroid.InstallerService.EXTRA_MODS_MASK";
+    public static final String EXTRA_MOD_ZIP_URI = "com.zomdroid.InstallerService.EXTRA_MOD_ZIP_URI";
     private final IBinder binder = new LocalBinder();
     private static final ExecutorService executorService = Executors.newSingleThreadExecutor();
     private NotificationManagerCompat notificationManager;
@@ -67,6 +72,18 @@ public class InstallerService extends Service implements TaskProgressListener {
         switch (task) {
             case CREATE_GAME_INSTANCE: {
                 doCreateGameInstance(intent);
+                break;
+            }
+            case DOWNLOAD_GAME_INSTANCE: {
+                doDownloadGameInstance(intent);
+                break;
+            }
+            case INSTALL_MODS: {
+                doInstallMods(intent);
+                break;
+            }
+            case IMPORT_MOD_ZIP: {
+                doImportModZip(intent);
                 break;
             }
             case DELETE_GAME_INSTANCE: {
@@ -107,6 +124,7 @@ public class InstallerService extends Service implements TaskProgressListener {
                     "Game files archive URI intent extra is missing");
             return;
         }
+        int modsMask = intent.getIntExtra(EXTRA_MODS_MASK, 0);
         executorService.submit(() -> {
             try {
                 installGameFromZip(gameInstance, gameFilesArchiveUri);
@@ -115,9 +133,136 @@ public class InstallerService extends Service implements TaskProgressListener {
                 return;
             }
 
+            String modsWarning = installModsQuietly(gameInstance, modsMask);
+
             GameInstanceManager.requireSingleton().markInstallationFinished(gameInstance);
 
-            finish(getString(R.string.dialog_title_instance_created), null);
+            finish(getString(R.string.dialog_title_instance_created), modsWarning);
+        });
+    }
+
+    // Mods are an optional step after the game files: a failed mod download
+    // must not block an otherwise usable instance, so it is reported as a
+    // warning on the success message instead of failing the whole install.
+    private String installModsQuietly(GameInstance gameInstance, int modsMask) {
+        if (modsMask == 0) return null;
+        try {
+            ModPack.install(gameInstance, modsMask, this);
+            return null;
+        } catch (Exception e) {
+            Log.e(LOG_TAG, "Mod install failed", e);
+            return getString(R.string.dialog_title_failed_to_install_mods) + ": " + e;
+        }
+    }
+
+    private void doDownloadGameInstance(Intent intent) {
+        String taskTitle = getString(R.string.dialog_title_downloading_instance);
+
+        startForeground(NOTIFICATION_ID, buildNotification(taskTitle));
+
+        this.taskState.postValue(new TaskState(taskTitle, null, -1, 0, false, false));
+
+        String gameInstanceName = intent.getStringExtra(EXTRA_GAME_INSTANCE_NAME);
+        String downloadUrl = intent.getStringExtra(EXTRA_DOWNLOAD_URL);
+        if (gameInstanceName == null || downloadUrl == null) {
+            finishWithError(getString(R.string.dialog_title_failed_to_create_instance),
+                    "Game instance name or download URL intent extra is missing");
+            return;
+        }
+        GameInstance gameInstance = GameInstanceManager.requireSingleton().getInstanceByName(gameInstanceName);
+        if (gameInstance == null) {
+            finishWithError(getString(R.string.dialog_title_failed_to_create_instance),
+                    "Game instance with name " + gameInstanceName + " not found");
+            return;
+        }
+
+        int modsMask = intent.getIntExtra(EXTRA_MODS_MASK, 0);
+        executorService.submit(() -> {
+            File zipFile = new File(gameInstance.getHomePath() + "/downloads/game.zip");
+            try {
+                onProgressUpdate(getString(R.string.install_downloading), -1, 0);
+                FileUtils.downloadToFile(downloadUrl, zipFile, this);
+                try (InputStream zipIn = new FileInputStream(zipFile)) {
+                    FileUtils.extractZipToDisk(zipIn, gameInstance.getGamePath(), this, zipFile.length());
+                }
+                // Free the space again; a failed download keeps its .part file
+                // inside the downloads folder so it can be resumed on retry.
+                if (zipFile.exists()) {
+                    //noinspection ResultOfMethodCallIgnored
+                    zipFile.delete();
+                }
+            } catch (Exception e) {
+                finishWithError(getString(R.string.dialog_title_failed_to_create_instance), e.toString());
+                return;
+            }
+
+            String modsWarning = installModsQuietly(gameInstance, modsMask);
+
+            GameInstanceManager.requireSingleton().markInstallationFinished(gameInstance);
+
+            finish(getString(R.string.dialog_title_instance_created), modsWarning);
+        });
+    }
+
+    private void doInstallMods(Intent intent) {
+        String taskTitle = getString(R.string.dialog_title_installing_mods);
+
+        startForeground(NOTIFICATION_ID, buildNotification(taskTitle));
+
+        this.taskState.postValue(new TaskState(taskTitle, null, -1, 0, false, false));
+
+        String gameInstanceName = intent.getStringExtra(EXTRA_GAME_INSTANCE_NAME);
+        GameInstance gameInstance = gameInstanceName == null ? null
+                : GameInstanceManager.requireSingleton().getInstanceByName(gameInstanceName);
+        if (gameInstance == null) {
+            finishWithError(getString(R.string.dialog_title_failed_to_install_mods),
+                    "Game instance not found: " + gameInstanceName);
+            return;
+        }
+
+        int modsMask = intent.getIntExtra(EXTRA_MODS_MASK, 0);
+        executorService.submit(() -> {
+            try {
+                ModPack.install(gameInstance, modsMask, this);
+            } catch (Exception e) {
+                finishWithError(getString(R.string.dialog_title_failed_to_install_mods), e.toString());
+                return;
+            }
+
+            finish(getString(R.string.dialog_title_mods_installed), null);
+        });
+    }
+
+    private void doImportModZip(Intent intent) {
+        String taskTitle = getString(R.string.dialog_title_importing_mod);
+
+        startForeground(NOTIFICATION_ID, buildNotification(taskTitle));
+
+        this.taskState.postValue(new TaskState(taskTitle, null, -1, 0, false, false));
+
+        String gameInstanceName = intent.getStringExtra(EXTRA_GAME_INSTANCE_NAME);
+        Uri modZipUri = intent.getParcelableExtra(EXTRA_MOD_ZIP_URI);
+        GameInstance gameInstance = gameInstanceName == null ? null
+                : GameInstanceManager.requireSingleton().getInstanceByName(gameInstanceName);
+        if (gameInstance == null || modZipUri == null) {
+            finishWithError(getString(R.string.dialog_title_failed_to_import_mod),
+                    "Game instance or mod zip URI intent extra is missing");
+            return;
+        }
+
+        executorService.submit(() -> {
+            try (InputStream zipIn = getContentResolver().openInputStream(modZipUri)) {
+                if (zipIn == null) throw new IOException("Failed to open mod zip");
+                ModPack.importModZip(gameInstance, zipIn, this);
+            } catch (IOException e) {
+                String message = ModPack.NO_MOD_INFO_MARKER.equals(e.getMessage())
+                        ? getString(R.string.mod_import_no_mod_found)
+                        : e.toString();
+                finishWithError(getString(R.string.dialog_title_failed_to_import_mod), message);
+                return;
+            }
+
+            finish(getString(R.string.dialog_title_mod_imported), null);
         });
     }
 
@@ -333,7 +478,10 @@ public class InstallerService extends Service implements TaskProgressListener {
     public enum Task {
         CREATE_GAME_INSTANCE,
         DELETE_GAME_INSTANCE,
-        INSTALL_DEPENDENCIES
+        INSTALL_DEPENDENCIES,
+        DOWNLOAD_GAME_INSTANCE,
+        INSTALL_MODS,
+        IMPORT_MOD_ZIP
     }
 
     public static class TaskState {

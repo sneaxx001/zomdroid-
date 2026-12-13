@@ -1,7 +1,10 @@
 package com.zomdroid.fragments;
 
+import static android.content.Context.MODE_PRIVATE;
+
 import android.content.ContentResolver;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.database.Cursor;
 import android.net.Uri;
 import android.os.Bundle;
@@ -27,6 +30,7 @@ import androidx.fragment.app.Fragment;
 import androidx.lifecycle.Lifecycle;
 import androidx.navigation.Navigation;
 
+import com.zomdroid.C;
 import com.zomdroid.InstallerService;
 import com.zomdroid.R;
 import com.zomdroid.databinding.FragmentNewGameInstanceBinding;
@@ -34,7 +38,9 @@ import com.zomdroid.game.GameInstance;
 import com.zomdroid.game.InstallationPreset;
 import com.zomdroid.game.GameInstanceManager;
 import com.zomdroid.game.PresetManager;
+import com.zomdroid.mods.ModPack;
 
+import java.net.URL;
 import java.nio.file.FileSystemException;
 import java.util.Objects;
 
@@ -90,43 +96,34 @@ public class NewGameInstanceFragment extends Fragment {
             @Override
             public boolean onMenuItemSelected(@NonNull MenuItem menuItem) {
                 if (menuItem.getItemId() == R.id.action_install) {
-                    String name = binding.newGameInstanceNameEt.getText().toString();
-                    if (!GameInstance.isValidName(name)) {
-                        Toast.makeText(requireContext(), R.string.game_instance_name_invalid, Toast.LENGTH_SHORT).show();
-                        return false;
-                    }
-                    if (!GameInstance.isUniqueName(name)) {
-                        Toast.makeText(requireContext(), R.string.game_instance_name_already_exists, Toast.LENGTH_SHORT).show();
-                        return false;
-                    }
-                    if (gameFilesZipUri == null) {
-                        Toast.makeText(requireContext(), R.string.game_instance_no_file_selected, Toast.LENGTH_SHORT).show();
-                        return false;
-                    }
-
-                    GameInstance gameInstance = null;
-                    try {
-                        gameInstance = new GameInstance(name, (InstallationPreset) binding.newGameInstancePresetS.getSelectedItem());
-                    } catch (FileSystemException e) {
-                        throw new RuntimeException(e);
-                    }
-
-                    GameInstanceManager.requireSingleton().registerInstance(gameInstance);
-
-                    Intent installerIntent = new Intent(requireContext(), InstallerService.class);
-                    installerIntent.putExtra(InstallerService.EXTRA_COMMAND, InstallerService.Task.CREATE_GAME_INSTANCE.ordinal());
-                    installerIntent.putExtra(InstallerService.EXTRA_GAME_INSTANCE_NAME, gameInstance.getName());
-                    installerIntent.putExtra(InstallerService.EXTRA_ARCHIVE_URI, gameFilesZipUri);
-                    Navigation.findNavController(binding.getRoot()).navigateUp();
-                    requireContext().startForegroundService(installerIntent);
-
-                    return true;
+                    return tryInstall();
                 }
                 return false;
             }
         }, getViewLifecycleOwner(), Lifecycle.State.RESUMED);
 
+        binding.newGameInstanceInstallMb.setOnClickListener(v -> tryInstall());
+
+        binding.newGameInstanceSourceRg.setOnCheckedChangeListener((group, checkedId) -> {
+            boolean fromUrl = checkedId == R.id.new_game_instance_source_url_rb;
+            binding.newGameInstanceUrlContainerLl.setVisibility(fromUrl ? View.VISIBLE : View.GONE);
+            binding.newGameInstanceFileContainerLl.setVisibility(fromUrl ? View.GONE : View.VISIBLE);
+        });
+
+        SharedPreferences prefs = requireContext().getSharedPreferences(C.shprefs.NAME, MODE_PRIVATE);
+        String lastUrl = prefs.getString(C.shprefs.keys.LAST_GAME_DOWNLOAD_URL, null);
+        if (lastUrl != null && !lastUrl.isEmpty()) {
+            binding.newGameInstanceUrlEt.setText(lastUrl);
+        }
+
         binding.newGameInstanceNameEt.setOnEditorActionListener((v, actionId, event) -> {
+            if (actionId == EditorInfo.IME_ACTION_DONE) {
+                v.clearFocus();
+            }
+            return false;
+        });
+
+        binding.newGameInstanceUrlEt.setOnEditorActionListener((v, actionId, event) -> {
             if (actionId == EditorInfo.IME_ACTION_DONE) {
                 v.clearFocus();
             }
@@ -164,6 +161,80 @@ public class NewGameInstanceFragment extends Fragment {
         binding.newGameInstanceFilesBrowseIb.setOnClickListener(v -> {
             actionOpenDocumentLauncher.launch(ZIP_MIME);
         });
+    }
+
+    private boolean tryInstall() {
+        String name = binding.newGameInstanceNameEt.getText().toString();
+        if (!GameInstance.isValidName(name)) {
+            Toast.makeText(requireContext(), R.string.game_instance_name_invalid, Toast.LENGTH_SHORT).show();
+            return false;
+        }
+        if (!GameInstance.isUniqueName(name)) {
+            Toast.makeText(requireContext(), R.string.game_instance_name_already_exists, Toast.LENGTH_SHORT).show();
+            return false;
+        }
+
+        boolean fromUrl = binding.newGameInstanceSourceUrlRb.isChecked();
+        String downloadUrl = null;
+        if (fromUrl) {
+            downloadUrl = Objects.toString(binding.newGameInstanceUrlEt.getText(), "").trim();
+            if (downloadUrl.isEmpty()) {
+                binding.newGameInstanceUrlEt.setError(getString(R.string.download_url_required));
+                binding.newGameInstanceUrlEt.requestFocus();
+                return false;
+            }
+            if (!isHttpUrl(downloadUrl)) {
+                binding.newGameInstanceUrlEt.setError(getString(R.string.download_url_invalid));
+                binding.newGameInstanceUrlEt.requestFocus();
+                return false;
+            }
+        } else if (gameFilesZipUri == null) {
+            Toast.makeText(requireContext(), R.string.game_instance_no_file_selected, Toast.LENGTH_SHORT).show();
+            return false;
+        }
+
+        int modsMask = 0;
+        if (binding.newGameInstanceModZbCb.isChecked()) modsMask |= ModPack.MOD_ZOMBIE_BUDDY;
+        if (binding.newGameInstanceModFpsCb.isChecked()) modsMask |= ModPack.MOD_BETTER_FPS;
+        if (binding.newGameInstanceModViewpointCb.isChecked()) {
+            Toast.makeText(requireContext(), R.string.mod_viewpoint_not_included, Toast.LENGTH_LONG).show();
+        }
+
+        GameInstance gameInstance;
+        try {
+            gameInstance = new GameInstance(name, (InstallationPreset) binding.newGameInstancePresetS.getSelectedItem());
+        } catch (FileSystemException e) {
+            throw new RuntimeException(e);
+        }
+
+        GameInstanceManager.requireSingleton().registerInstance(gameInstance);
+
+        Intent installerIntent = new Intent(requireContext(), InstallerService.class);
+        if (fromUrl) {
+            installerIntent.putExtra(InstallerService.EXTRA_COMMAND, InstallerService.Task.DOWNLOAD_GAME_INSTANCE.ordinal());
+            installerIntent.putExtra(InstallerService.EXTRA_DOWNLOAD_URL, downloadUrl);
+            requireContext().getSharedPreferences(C.shprefs.NAME, MODE_PRIVATE)
+                    .edit().putString(C.shprefs.keys.LAST_GAME_DOWNLOAD_URL, downloadUrl).apply();
+        } else {
+            installerIntent.putExtra(InstallerService.EXTRA_COMMAND, InstallerService.Task.CREATE_GAME_INSTANCE.ordinal());
+            installerIntent.putExtra(InstallerService.EXTRA_ARCHIVE_URI, gameFilesZipUri);
+        }
+        installerIntent.putExtra(InstallerService.EXTRA_GAME_INSTANCE_NAME, gameInstance.getName());
+        installerIntent.putExtra(InstallerService.EXTRA_MODS_MASK, modsMask);
+        Navigation.findNavController(binding.getRoot()).navigateUp();
+        requireContext().startForegroundService(installerIntent);
+
+        return true;
+    }
+
+    private static boolean isHttpUrl(String value) {
+        try {
+            URL url = new URL(value);
+            return ("http".equals(url.getProtocol()) || "https".equals(url.getProtocol()))
+                    && url.getHost() != null && !url.getHost().isEmpty();
+        } catch (Exception e) {
+            return false;
+        }
     }
 
     @Override

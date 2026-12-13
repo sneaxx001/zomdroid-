@@ -30,12 +30,16 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
 import java.nio.file.Files;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.util.zip.CRC32;
 
 public class FileUtils {
 
-    static void extractTarXzToDisk(@NonNull InputStream inStream, @NonNull String destPath,
+    public static void extractTarXzToDisk(@NonNull InputStream inStream, @NonNull String destPath,
                                    TaskProgressListener taskProgressListener, long tarXzSize) throws IOException {
         XZCompressorInputStream xzCompressorInStream = new XZCompressorInputStream(inStream);
         extractTarToDisk(xzCompressorInStream, destPath, taskProgressListener, tarXzSize);
@@ -46,7 +50,7 @@ public class FileUtils {
         }*/
     }
 
-    static void extractTarToDisk(@NonNull InputStream inStream, @NonNull String destPath,
+    public static void extractTarToDisk(@NonNull InputStream inStream, @NonNull String destPath,
                                  TaskProgressListener taskProgressListener, long tarSize) throws IOException {
         TarArchiveInputStream tarArchiveInStream = new TarArchiveInputStream(new BufferedInputStream(inStream, 1024 * 1024));
         TarArchiveEntry entry;
@@ -61,7 +65,7 @@ public class FileUtils {
         }
     }
 
-    static void extractZipToDisk(@NonNull InputStream inStream, @NonNull String destPath,
+    public static void extractZipToDisk(@NonNull InputStream inStream, @NonNull String destPath,
                                  TaskProgressListener taskProgressListener, long zipSize) throws IOException {
         ZipArchiveInputStream zipArchiveInStream = new ZipArchiveInputStream(new BufferedInputStream(inStream, 1024 * 1024));
         ZipArchiveEntry entry;
@@ -76,7 +80,7 @@ public class FileUtils {
         }
     }
 
-    static void extractArchiveEntry(ArchiveInputStream<?> archiveInStream, ArchiveEntry archiveEntry, String destPath) throws IOException {
+    public static void extractArchiveEntry(ArchiveInputStream<?> archiveInStream, ArchiveEntry archiveEntry, String destPath) throws IOException {
         if (!archiveInStream.canReadEntryData(archiveEntry)) {
             throw new RuntimeException("Failed to read archive entry");
         }
@@ -155,6 +159,93 @@ public class FileUtils {
             }
         }
         return crc32.getValue();
+    }
+
+    /**
+     * Downloads {@code urlStr} to {@code destFile}, resuming from a {@code .part}
+     * file when one already exists. Reports progress in percent (0..100) through
+     * {@code listener}, or indeterminate (-1) when the size is unknown.
+     *
+     * @return total number of bytes in the finished file
+     */
+    public static long downloadToFile(@NonNull String urlStr, @NonNull File destFile,
+                                      TaskProgressListener listener) throws IOException {
+        File parent = destFile.getParentFile();
+        if (parent != null && !parent.exists() && !parent.mkdirs())
+            throw new IOException("Failed to create directory " + parent);
+        File partFile = new File(destFile.getAbsolutePath() + ".part");
+        long offset = partFile.exists() ? partFile.length() : 0;
+
+        HttpURLConnection connection = (HttpURLConnection) new URL(urlStr).openConnection();
+        connection.setInstanceFollowRedirects(true);
+        connection.setConnectTimeout(30000);
+        connection.setReadTimeout(60000);
+        connection.setRequestProperty("User-Agent", "ZomdroidLauncher/1.9");
+        connection.setRequestProperty("Accept-Encoding", "identity");
+        if (offset > 0) {
+            connection.setRequestProperty("Range", "bytes=" + offset + "-");
+        }
+
+        int code = connection.getResponseCode();
+        boolean append;
+        long total;
+        if (code == HttpURLConnection.HTTP_PARTIAL) {
+            append = true;
+            long len = connection.getContentLengthLong();
+            total = len > 0 ? offset + len : -1;
+        } else if (code == HttpURLConnection.HTTP_OK) {
+            append = false;
+            offset = 0;
+            total = connection.getContentLengthLong();
+        } else {
+            connection.disconnect();
+            throw new IOException("HTTP " + code + " for " + urlStr);
+        }
+
+        long done = append ? offset : 0;
+        try (InputStream in = new BufferedInputStream(connection.getInputStream(), 1024 * 1024);
+             OutputStream out = new BufferedOutputStream(
+                     new FileOutputStream(partFile, append), 1024 * 1024)) {
+            byte[] buffer = new byte[1024 * 1024];
+            int read;
+            while ((read = in.read(buffer)) != -1) {
+                out.write(buffer, 0, read);
+                done += read;
+                if (listener != null) {
+                    int progress = total > 0 ? (int) (done * 100 / total) : -1;
+                    listener.onProgressUpdate(null, progress, 100);
+                }
+            }
+        } finally {
+            connection.disconnect();
+        }
+
+        if (destFile.exists() && !destFile.delete())
+            throw new IOException("Failed to replace " + destFile);
+        if (!partFile.renameTo(destFile))
+            throw new IOException("Failed to move " + partFile + " to " + destFile);
+        return destFile.length();
+    }
+
+    public static String sha256Hex(@NonNull File file) throws IOException {
+        MessageDigest digest;
+        try {
+            digest = MessageDigest.getInstance("SHA-256");
+        } catch (NoSuchAlgorithmException e) {
+            throw new IOException(e);
+        }
+        try (InputStream in = new BufferedInputStream(Files.newInputStream(file.toPath()))) {
+            byte[] buffer = new byte[8192];
+            int read;
+            while ((read = in.read(buffer)) != -1) {
+                digest.update(buffer, 0, read);
+            }
+        }
+        StringBuilder hex = new StringBuilder();
+        for (byte b : digest.digest()) {
+            hex.append(String.format("%02x", b));
+        }
+        return hex.toString();
     }
 
     public static boolean isValidFilenameStrict(String filename) {

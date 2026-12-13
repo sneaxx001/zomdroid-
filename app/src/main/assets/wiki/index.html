@@ -95,5 +95,24 @@
         Copy the .zip archive from the previous step to any folder on your mobile device. You can later use that file to create a new game instance. Once the game instance is created, you can delete the .zip archive to free up space.
     </section>
 </section>
+
+<hr>
+
+<section id="download-via-link">
+    <h2>Install with a direct link (one click)</h2>
+    <p>If you already host the Linux game .zip somewhere (your own cloud, NAS or file host), you don't need to copy it to the device first. On the "New game instance" screen choose <b>"Download from a direct link"</b>, paste the link and tap <b>Install game</b>. The launcher downloads the archive (an interrupted download is resumed), unpacks it into the new instance and installs the selected mods.</p>
+    <p>The .zip must contain the game files at the top level (ProjectZomboid64 next to the jars), exactly as described above. You must own a licensed copy of Project Zomboid — the launcher does not provide game files.</p>
+</section>
+
+<section id="bundled-mods">
+    <h2>Bundled mods: ZombieBuddy, ZBBetterFPS, Project Viewpoint</h2>
+    <p>ZombieBuddy is a Java-agent framework: simply dropping a mod folder is not enough. The launcher follows the official <a href="https://github.com/zed-0xff/ZombieBuddy/blob/master/doc/Installation.md">Linux installation method</a>:</p>
+    <ol>
+        <li><b>ZombieBuddy.jar</b> is downloaded from the official GitHub release (v2.3.4) into the game directory and loaded with <i>-javaagent:ZombieBuddy.jar</i>. (The Windows <i>zbNative.dll</i> loader is not used on Android.)</li>
+        <li><b>ZBBetterFPS</b> (the modern "Better FPS") is assembled from the author's GitHub repository into <i>Zomboid/mods/ZBBetterFPS</i>. Since ZombieBuddy normally asks you to approve new jars in a native dialog, the launcher pre-writes <i>~/.zombie_buddy/mod_approvals.json</i> with the SHA-256 of the installed jar.</li>
+        <li><b>Project Viewpoint</b> is a separate Workshop mod with no public jar download. It is optional and disabled by default: download its .zip from Steam Workshop on a PC, then use <b>"Import mod (.zip)"</b> in the instance menu (the gear icon). The launcher extracts it into <i>Zomboid/mods</i> and pre-approves its jars the same way.</li>
+    </ol>
+    <p>After installing, enable the mods on the in-game Mods screen. Java mods run with full permissions — the launcher only installs the three mods above from their official sources; importing Viewpoint is at your own discretion. Viewpoint is heavy on mobile GPUs and may not run well with every renderer.</p>
+</section>
 </body>
 </html>

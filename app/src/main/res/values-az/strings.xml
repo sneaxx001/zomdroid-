@@ -1,0 +1,106 @@
+<resources>
+    <string name="legal_notice_title">Hüquqi bildiriş</string>
+    <string name="legal_notice_message">Bu launcher üçüncü tərəf alətidir və işləməsi üçün orijinal Project Zomboid faylları tələb olunur. Bu proqramı istifadə etmək üçün oyunun lisenziyalı nüsxəsinə sahib olmalısınız. Launcherin tərtibatçısı orijinal oyun yaradıcıları ilə əlaqəli deyil və bu proqramın istifadəsindən yaranan hüquqi nəticələrə görə məsuliyyət daşımır.</string>
+
+    <string name="fragment_label_launcher">Zomdroid-</string>
+    <string name="fragment_label_new_game_instance">Yeni oyun quraşdır</string>
+    <string name="fragment_label_settings">Parametrlər</string>
+    <string name="fragment_label_controller_config">Kontroller konfiqurasiyası</string>
+    <string name="fragment_label_controls_editor">Overlay parametrləri</string>
+    <string name="fragment_label_guide">Bələdçi</string>
+
+    <string name="game_instance_name">Ad</string>
+    <string name="game_instance_preset">Versiya (preset)</string>
+    <string name="game_instance_files">Oyun faylları (.zip)</string>
+    <string name="game_instance_browse_files_hint">Fayl seç…</string>
+    <string name="game_instance_no_file_selected">Fayl seçilməyib</string>
+    <string name="game_instance_name_invalid">Yanlış ad</string>
+    <string name="game_instance_name_already_exists">Bu ad artıq var</string>
+    <string name="game_instance_unsupported_extension">Yalnız .zip arxivlər dəstəklənir</string>
+
+    <string name="dialog_button_ok">OK</string>
+    <string name="dialog_button_accept">Qəbul et</string>
+    <string name="dialog_button_quit">Bağla</string>
+    <string name="dialog_button_view_guide">Bələdçiyə bax</string>
+    <string name="dialog_button_close">Bağla</string>
+    <string name="dialog_button_confirm">Təsdiqlə</string>
+    <string name="dialog_button_cancel">Ləğv et</string>
+    <string name="dialog_title_delete_game_instance">Oyun silinsin?</string>
+    <string name="dialog_title_info">Məlumat</string>
+    <string name="dialog_title_fatal_error">Kritik xəta</string>
+    <string name="dialog_title_creating_instance">Oyun quraşdırılır…</string>
+    <string name="dialog_title_instance_created">Oyun uğurla quraşdırıldı</string>
+    <string name="dialog_title_failed_to_create_instance">Quraşdırma uğursuz oldu</string>
+    <string name="dialog_title_deleting_game_instance">Oyun silinir…</string>
+    <string name="dialog_title_instance_deleted">Oyun uğurla silindi</string>
+    <string name="dialog_title_failed_to_delete_instance">Silinmə uğursuz oldu</string>
+    <string name="dialog_title_installing_dependencies">Asılılıqlar quraşdırılır…</string>
+    <string name="dialog_title_dependencies_installed">Asılılıqlar uğurla quraşdırıldı</string>
+    <string name="dialog_title_failed_to_install_dependencies">Asılılıqların quraşdırılması uğursuz oldu</string>
+    <string name="dialog_title_game_files_missing">Oyun faylları tapılmadı</string>
+    <string name="dialog_title_game_files_not_for_linux">Quraşdırılmış fayllar dəstəklənmir</string>
+
+    <string name="installation_not_finished">Quraşdırma hələ bitməyib</string>
+    <string name="dependencies_not_installed">Zomdroid asılılıqları quraşdırılmayıb</string>
+
+    <string name="settings_renderer">Renderer</string>
+    <string name="settings_vulkan_driver">Vulkan driveri</string>
+    <string name="settings_resolution_scale">Çözünürlük miqyası</string>
+    <string name="settings_audio_api">Audio API</string>
+    <string name="settings_controller_config">Kontroller konfiqurasiyasını aç</string>
+    <string name="settings_jvm_args">JVM arqumentləri</string>
+    <string name="settings_env_vars">Mühit dəyişənləri</string>
+    <string name="settings_debug_mode">Debug rejimi</string>
+
+    <string name="launcher_home_title">Oyunlarım</string>
+    <string name="launcher_home_subtitle">Bu cihazda quraşdırılmış Project Zomboid nümunələri</string>
+    <string name="launcher_empty_title">Hələ oyun yoxdur</string>
+    <string name="launcher_empty_message">Birbaşa linkdən Build 42-ni yüklə və ya cihazındakı .zip faylını seçərək ilk oyununu yarat.</string>
+    <string name="launcher_new_instance_fab">Yeni oyun</string>
+
+    <string name="game_instance_status_installing">Quraşdırılır…</string>
+    <string name="game_instance_status_ready">Oynamağa hazırdır</string>
+    <string name="game_instance_status_broken">Oyun faylları tapılmadı</string>
+
+    <string name="download_source_title">Oyun fayllarının mənbəyi</string>
+    <string name="download_source_url">Birbaşa linkdən yüklə</string>
+    <string name="download_source_url_hint">Linux oyun fayllarını ehtiva edən .zip arxivinə birbaşa linki yapışdır. Launcher onu (yarımçıq qalan yerədən davam etməklə) yükləyib oyunu bir kliklə quraşdırır. Oyunun lisenziyalı nüsxəsinə sahib olmalısınız.</string>
+    <string name="download_source_file">Bu cihazdan .zip faylı seç</string>
+    <string name="download_url_hint">https://…/projectzomboid-linux-build42.zip</string>
+    <string name="download_url_required">Əvvəlcə yükləmə linkini yapışdır</string>
+    <string name="download_url_invalid">Düzgün http(s) linki daxil et</string>
+
+    <string name="mods_section_title">Modlar</string>
+    <string name="mods_section_hint">Modlar oyun fayllarından dərhal sonra quraşdırılır. Sonradan da nümunə menyusundan əlavə və ya idxal edə bilərsiniz.</string>
+    <string name="mod_zombiebuddy_title">ZombieBuddy</string>
+    <string name="mod_zombiebuddy_desc">Java modları üçün əsas çərçivə. Rəsmi GitHub release-dən yüklənir və Java agenti kimi yüklənir (Linux üsulu).</string>
+    <string name="mod_betterfps_title">ZBBetterFPS (Better FPS)</string>
+    <string name="mod_betterfps_desc">Render olunan taylları azaldan performans modu. ZombieBuddy tələb edir. Müəllifin GitHub repozitoriyasından yüklənir.</string>
+    <string name="mod_viewpoint_title">Project Viewpoint</string>
+    <string name="mod_viewpoint_desc">3D birinci/üçüncü şəxs kamarası (beta). Mobildə ağırdır — Workshop .zip faylını sonradan nümunə menyusundan idxal edin.</string>
+    <string name="mod_viewpoint_not_included">Project Viewpoint avtomatik quraşdırmaya daxil deyil. Yaradıldıqdan sonra Workshop .zip faylını nümunə menyusundan idxal edin.</string>
+
+    <string name="install_button">Oyunu quraşdır</string>
+    <string name="install_downloading">Yüklənir…</string>
+    <string name="dialog_title_downloading_instance">Oyun yüklənir…</string>
+    <string name="dialog_title_installing_mods">Modlar quraşdırılır…</string>
+    <string name="dialog_title_mods_installed">Modlar uğurla quraşdırıldı</string>
+    <string name="dialog_title_failed_to_install_mods">Modların quraşdırılması uğursuz oldu</string>
+    <string name="dialog_title_importing_mod">Mod idxal olunur…</string>
+    <string name="dialog_title_mod_imported">Mod uğurla idxal olundu</string>
+    <string name="dialog_title_failed_to_import_mod">Mod idxalı uğursuz oldu</string>
+    <string name="game_instance_install_mods">Modları quraşdır…</string>
+    <string name="game_instance_import_mod">Mod idxal et (.zip)…</string>
+    <string name="mods_dialog_title">Modları quraşdır</string>
+    <string name="mod_import_no_mod_found">Bu .zip-də mod.info tapılmadı — bu, Project Zomboid mod arxivi deyil?</string>
+
+    <string name="nav_menu_controls_editor">Overlay parametrləri</string>
+    <string name="nav_menu_manage_storage">Yaddaşı idarə et</string>
+    <string name="game_instance_manage_storage">Yaddaşı idarə et</string>
+    <string name="game_instance_delete">Sil</string>
+    <string name="app_aborted">Proqram gözlənilməz problemlə üzləşdi və bağlanmalı oldu</string>
+    <string name="share_logs">Loq faylını paylaş</string>
+    <string name="delete_game_instance">Bu nümunə ilə bağlı bütün oyun faylları və məlumatlar (yadda saxlamalar, modlar, sevimli serverlər və s.) birdəfəlik itiriləcək</string>
+    <string name="game_files_missing">Əmin ol ki, ProjectZomboid64 quraşdırma üçün istifadə olunan .zip arxivinin kök səviyyəsindədir. Düzgün paketləmək üçün bələdçiyə baxa bilərsiniz</string>
+    <string name="game_files_not_for_linux">Project Zomboid-in Linux versiyası tələb olunur. Düzgün faylları yükləmək üçün bələdçiyə baxa bilərsiniz</string>
+</resources>

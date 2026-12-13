@@ -66,6 +66,25 @@ public class GameInstance {
         return this.homePath + "/" + GAME_FILES_DIR_NAME;
     }
 
+    public String getModsPath() {
+        return this.homePath + "/Zomboid/mods";
+    }
+
+    public String getZombieBuddyJarPath() {
+        return getGamePath() + "/" + com.zomdroid.C.deps.ZOMBIE_BUDDY_JAR_FILENAME;
+    }
+
+    public boolean hasZombieBuddy() {
+        return new File(getZombieBuddyJarPath()).exists();
+    }
+
+    public boolean isBuild42() {
+        for (String jar : this.classPath) {
+            if (jar.startsWith("imgui-binding")) return true;
+        }
+        return false;
+    }
+
     public String getLdLibraryPathForEmulation() {
         StringJoiner joiner = new StringJoiner(":");
         for (String path : this.libraryPathForEmulation) {
@@ -110,6 +129,15 @@ public class GameInstance {
                 agentBuilder.append("=").append(this.javaAgentArgs);
             }
             jvmArgsList.add(agentBuilder.toString());
+        }
+
+        // ZombieBuddy (Linux method): loaded as an additional Java agent when
+        // its jar is present in the game directory. Java mods such as
+        // ZBBetterFPS / Project Viewpoint are then picked up by ZombieBuddy
+        // itself from the mods folder.
+        File zombieBuddyJar = new File(getZombieBuddyJarPath());
+        if (zombieBuddyJar.exists()) {
+            jvmArgsList.add("-javaagent:" + zombieBuddyJar.getAbsolutePath());
         }
 
         return jvmArgsList;

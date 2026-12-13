@@ -22,6 +22,8 @@ public class C {
         public static final String JARS_SQLITE_JDBC_34800 = JARS + "/sqlite-jdbc-3.48.0.0.jar";
         public static final String JARS_ZOMDROID_AGENT = JARS + "/zomdroid-agent.jar";
 
+        public static final String ZOMBIE_BUDDY_JAR_FILENAME = "ZombieBuddy.jar";
+
         public static final String CUSTOM_DRIVER_FILENAME = "custom_driver.so";
         public static final String CUSTOM_DRIVER = LIBS_ANDROID_ARM64_v8a + "/" + CUSTOM_DRIVER_FILENAME;
     }
@@ -50,6 +52,7 @@ public class C {
             public static final String INSTALLED_BUNDLES = "installedBundles";
             public static final String ARE_DEPENDENCIES_INSTALLED = "areDependenciesInstalled";
             public static final String IS_LEGAL_NOTICE_ACCEPTED = "isLegalNoticeAccepted";
+            public static final String LAST_GAME_DOWNLOAD_URL = "lastGameDownloadUrl";
         }
     }
 }

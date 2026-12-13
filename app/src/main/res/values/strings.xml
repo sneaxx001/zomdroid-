@@ -151,4 +151,46 @@
     <string name="delete_game_instance">All game files and data (saves, mods, favorite servers, etc.) associated with this instance will be permanently lost</string>
     <string name="game_files_missing">Make sure ProjectZomboid64 is at the top level of the .zip archive used for installation. You can follow the guide to ensure the files are packaged correctly</string>
     <string name="game_files_not_for_linux">Project Zomboid version for Linux is required. You can follow the guide to ensure the correct files are downloaded</string>
+
+    <string name="launcher_home_title">My games</string>
+    <string name="launcher_home_subtitle">Installed Project Zomboid instances on this device</string>
+    <string name="launcher_empty_title">No games yet</string>
+    <string name="launcher_empty_message">Download Build 42 from a direct link or pick a .zip file on your device to create your first instance.</string>
+    <string name="launcher_new_instance_fab">New game</string>
+
+    <string name="game_instance_status_installing">Installing…</string>
+    <string name="game_instance_status_ready">Ready to play</string>
+    <string name="game_instance_status_broken">Game files missing</string>
+
+    <string name="download_source_title">Game files source</string>
+    <string name="download_source_url">Download from a direct link</string>
+    <string name="download_source_url_hint">Paste a direct link to a .zip archive with the Linux game files. The launcher downloads it (resumable) and installs the game in one go. You must own a licensed copy of the game.</string>
+    <string name="download_source_file">Pick a .zip file from this device</string>
+    <string name="download_url_hint">https://…/projectzomboid-linux-build42.zip</string>
+    <string name="download_url_required">Paste a download link first</string>
+    <string name="download_url_invalid">Enter a valid http(s) link</string>
+
+    <string name="mods_section_title">Mods</string>
+    <string name="mods_section_hint">Mods are installed right after the game files. You can also add or import them later from the instance menu.</string>
+    <string name="mod_zombiebuddy_title">ZombieBuddy</string>
+    <string name="mod_zombiebuddy_desc">Base framework for Java mods. Downloaded from the official GitHub release and loaded as a Java agent (Linux method).</string>
+    <string name="mod_betterfps_title">ZBBetterFPS (Better FPS)</string>
+    <string name="mod_betterfps_desc">Performance mod that reduces rendered tiles. Requires ZombieBuddy. Downloaded from the author's GitHub repository.</string>
+    <string name="mod_viewpoint_title">Project Viewpoint</string>
+    <string name="mod_viewpoint_desc">3D first/third-person camera (beta). Heavy on mobile — import its Workshop .zip later from the instance menu.</string>
+    <string name="mod_viewpoint_not_included">Project Viewpoint is not part of the automatic install. Import its Workshop .zip from the instance menu after creation.</string>
+
+    <string name="install_button">Install game</string>
+    <string name="install_downloading">Downloading…</string>
+    <string name="dialog_title_downloading_instance">Downloading game instance…</string>
+    <string name="dialog_title_installing_mods">Installing mods…</string>
+    <string name="dialog_title_mods_installed">Mods successfully installed</string>
+    <string name="dialog_title_failed_to_install_mods">Failed to install mods</string>
+    <string name="dialog_title_importing_mod">Importing mod…</string>
+    <string name="dialog_title_mod_imported">Mod successfully imported</string>
+    <string name="dialog_title_failed_to_import_mod">Failed to import mod</string>
+    <string name="game_instance_install_mods">Install mods…</string>
+    <string name="game_instance_import_mod">Import mod (.zip)…</string>
+    <string name="mods_dialog_title">Install mods</string>
+    <string name="mod_import_no_mod_found">No mod.info found in this .zip — is it a Project Zomboid mod archive?</string>
 </resources>

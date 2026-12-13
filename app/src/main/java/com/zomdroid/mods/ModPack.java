@@ -1,0 +1,318 @@
+package com.zomdroid.mods;
+
+import com.zomdroid.C;
+import com.zomdroid.FileUtils;
+import com.zomdroid.TaskProgressListener;
+import com.zomdroid.game.GameInstance;
+
+import org.json.JSONObject;
+
+import java.io.BufferedReader;
+import java.io.File;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.StandardCopyOption;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.stream.Stream;
+
+/**
+ * Installs the bundled Java mods for a game instance.
+ *
+ * <p>ZombieBuddy follows the official Linux installation method
+ * (https://github.com/zed-0xff/ZombieBuddy/doc/Installation.md): the jar is
+ * copied into the game directory and loaded with
+ * {@code -javaagent:ZombieBuddy.jar}. The Windows-only {@code zbNative.dll}
+ * loader is not used on Android.
+ *
+ * <p>ZBBetterFPS is assembled from the author's GitHub repository
+ * (https://github.com/zed-0xff/ZBBetterFPS) into a standard Workshop-style
+ * mod folder under {@code Zomboid/mods/ZBBetterFPS}. Because ZombieBuddy
+ * asks for approval before loading an unknown jar (native dialog), the
+ * launcher pre-seeds {@code ~/.zombie_buddy/mod_approvals.json} with the
+ * SHA-256 hashes of the jars it installed.
+ *
+ * <p>Project Viewpoint has no public jar download, so it is installed by
+ * importing its Workshop .zip ({@link #importModZip}).
+ */
+public final class ModPack {
+    public static final int MOD_ZOMBIE_BUDDY = 1;
+    public static final int MOD_BETTER_FPS = 2;
+    public static final int MOD_VIEWPOINT = 4;
+
+    public static final String NO_MOD_INFO_MARKER = "NO_MOD_INFO";
+
+    private static final String ZOMBIE_BUDDY_JAR_URL =
+            "https://github.com/zed-0xff/ZombieBuddy/releases/download/v2.3.4/ZombieBuddy.jar";
+    private static final String ZB_BETTER_FPS_RAW =
+            "https://raw.githubusercontent.com/zed-0xff/ZBBetterFPS/master/";
+
+    private ModPack() {
+    }
+
+    public static boolean isZombieBuddyInstalled(GameInstance gameInstance) {
+        return gameInstance.hasZombieBuddy();
+    }
+
+    /**
+     * Installs the mods selected by {@code modsMask} ({@code MOD_*} bits).
+     * The Viewpoint bit is intentionally ignored here: Viewpoint is added
+     * with {@link #importModZip} from its Workshop archive.
+     */
+    public static void install(GameInstance gameInstance, int modsMask,
+                               TaskProgressListener listener) throws IOException {
+        if (modsMask == 0) return;
+        // ZBBetterFPS cannot work without the ZombieBuddy agent.
+        if ((modsMask & MOD_BETTER_FPS) != 0) modsMask |= MOD_ZOMBIE_BUDDY;
+
+        if ((modsMask & MOD_ZOMBIE_BUDDY) != 0) {
+            installZombieBuddy(gameInstance, listener);
+        }
+        if ((modsMask & MOD_BETTER_FPS) != 0) {
+            installZbBetterFps(gameInstance, listener);
+        }
+    }
+
+    private static void installZombieBuddy(GameInstance gameInstance,
+                                           TaskProgressListener listener) throws IOException {
+        if (listener != null) listener.onProgressUpdate("ZombieBuddy.jar", -1, 0);
+        File dest = new File(gameInstance.getZombieBuddyJarPath());
+        FileUtils.downloadToFile(ZOMBIE_BUDDY_JAR_URL, dest, listener);
+    }
+
+    private static void installZbBetterFps(GameInstance gameInstance,
+                                           TaskProgressListener listener) throws IOException {
+        boolean isB42 = gameInstance.isBuild42();
+        String versionDir = isB42 ? "42.20" : "41";
+        String clientLuaName = isB42 ? "ZBBetterFPS_B42.lua" : "ZBBetterFPS_B41.lua";
+        String clientLua = (isB42 ? "common" : "41") + "/media/lua/client/" + clientLuaName;
+
+        File modRoot = new File(gameInstance.getModsPath(), "ZBBetterFPS");
+        String[][] files = {
+                {versionDir + "/media/java/client/ZBBetterFPS.jar", "media/java/client/ZBBetterFPS.jar", "1"},
+                {versionDir + "/media/java/client/ZBBetterFPS.jar.zbs", "media/java/client/ZBBetterFPS.jar.zbs", "0"},
+                {versionDir + "/media/java/client/ZBBetterFPS-2x.jar", "media/java/client/ZBBetterFPS-2x.jar", "0"},
+                {versionDir + "/media/java/client/ZBBetterFPS-2x.jar.zbs", "media/java/client/ZBBetterFPS-2x.jar.zbs", "0"},
+                {"common/media/lua/shared/ZBBetterFPS_common.lua", "media/lua/shared/ZBBetterFPS_common.lua", "1"},
+                {clientLua, "media/lua/client/" + clientLuaName, "1"},
+                {"common/media/lua/shared/Translate/EN/UI.json", "media/lua/shared/Translate/EN/UI.json", "0"},
+                {"common/media/lua/shared/Translate/EN/UI_EN.txt", "media/lua/shared/Translate/EN/UI_EN.txt", "0"},
+                {"common/icon_64.png", "icon_64.png", "0"},
+                {"common/icon_256.png", "icon_256.png", "0"},
+        };
+
+        if (listener != null) listener.onProgressUpdate("ZBBetterFPS", -1, 0);
+        List<File> downloadedJars = new ArrayList<>();
+        for (String[] file : files) {
+            File dest = new File(modRoot, file[1].replace('/', File.separatorChar));
+            boolean required = "1".equals(file[2]);
+            try {
+                FileUtils.downloadToFile(ZB_BETTER_FPS_RAW + file[0], dest, listener);
+                if (dest.getName().endsWith(".jar")) downloadedJars.add(dest);
+            } catch (IOException e) {
+                if (required) throw e;
+                // Optional file (e.g. the -2x jar does not exist for 42.20): skip.
+            }
+        }
+
+        String modInfo = fetchText(ZB_BETTER_FPS_RAW + versionDir + "/mod.info");
+        if (modInfo == null) modInfo = fetchText(ZB_BETTER_FPS_RAW + "common/mod.info");
+        if (modInfo == null) throw new IOException("ZBBetterFPS mod.info download failed");
+
+        boolean prefer2x = new File(modRoot, "media/java/client/ZBBetterFPS-2x.jar").exists();
+        String jarEntry = prefer2x
+                ? "media/java/client/ZBBetterFPS-2x.jar"
+                : "media/java/client/ZBBetterFPS.jar";
+        String rewritten = rewriteModInfo(modInfo, jarEntry);
+        Files.write(new File(modRoot, "mod.info").toPath(),
+                rewritten.getBytes(StandardCharsets.UTF_8));
+
+        seedApprovals(gameInstance.getHomePath(), "ZBBetterFPS", downloadedJars);
+    }
+
+    /**
+     * Points the first {@code javaJarFile=} entry at the jar that was
+     * actually downloaded and drops the {@code ZBVersion*} variant lines
+     * (they select between jars for different ZombieBuddy versions; the
+     * launcher pins a single jar per instance instead).
+     */
+    private static String rewriteModInfo(String modInfo, String jarEntry) {
+        StringBuilder out = new StringBuilder();
+        boolean jarWritten = false;
+        for (String line : modInfo.split("\n")) {
+            String trimmed = line.trim();
+            if (trimmed.startsWith("ZBVersion")) continue;
+            if (trimmed.startsWith("javaJarFile")) {
+                if (!jarWritten) {
+                    out.append("javaJarFile=").append(jarEntry).append("\n");
+                    jarWritten = true;
+                }
+                continue;
+            }
+            out.append(line).append("\n");
+        }
+        if (!jarWritten) out.append("javaJarFile=").append(jarEntry).append("\n");
+        return out.toString();
+    }
+
+    public static void seedApprovals(String userHome, String modId, List<File> jars)
+            throws IOException {
+        if (jars.isEmpty()) return;
+        File dir = new File(userHome, ".zombie_buddy");
+        if (!dir.exists() && !dir.mkdirs()) {
+            throw new IOException("Failed to create directory " + dir);
+        }
+        File approvalsFile = new File(dir, "mod_approvals.json");
+        JSONObject root = new JSONObject();
+        if (approvalsFile.exists()) {
+            try {
+                root = new JSONObject(new String(Files.readAllBytes(approvalsFile.toPath()),
+                        StandardCharsets.UTF_8));
+            } catch (Exception ignored) {
+                root = new JSONObject();
+            }
+        }
+        JSONObject mods = root.optJSONObject("mods");
+        if (mods == null) mods = new JSONObject();
+        JSONObject perMod = mods.optJSONObject(modId);
+        if (perMod == null) perMod = new JSONObject();
+        for (File jar : jars) {
+            perMod.put(FileUtils.sha256Hex(jar), true);
+        }
+        try {
+            mods.put(modId, perMod);
+            root.put("mods", mods);
+            Files.write(approvalsFile.toPath(), root.toString().getBytes(StandardCharsets.UTF_8));
+        } catch (Exception e) {
+            throw new IOException(e);
+        }
+    }
+
+    /**
+     * Imports a Workshop-style mod .zip (e.g. Project Viewpoint) into
+     * {@code Zomboid/mods}. Recognizes archives that contain {@code mod.info}
+     * at the root, inside a single top-level folder, or in the Workshop
+     * {@code mods/<ModId>/} layout, and pre-approves their java jars.
+     */
+    public static void importModZip(GameInstance gameInstance, InputStream zipIn,
+                                    TaskProgressListener listener) throws IOException {
+        File staging = new File(gameInstance.getModsPath(), ".import_tmp");
+        deleteTree(staging);
+        if (!staging.mkdirs()) throw new IOException("Failed to create " + staging);
+        try {
+            FileUtils.extractZipToDisk(zipIn, staging.getAbsolutePath(), listener, -1);
+
+            List<File> modInfoRoots = new ArrayList<>();
+            try (Stream<java.nio.file.Path> walk = Files.walk(staging.toPath(), 4)) {
+                walk.filter(p -> p.getFileName() != null
+                                && p.getFileName().toString().equals("mod.info"))
+                        .forEach(p -> modInfoRoots.add(p.getParent().toFile()));
+            }
+            if (modInfoRoots.isEmpty()) {
+                throw new IOException(NO_MOD_INFO_MARKER);
+            }
+
+            File modsDir = new File(gameInstance.getModsPath());
+            for (File modRoot : modInfoRoots) {
+                String modId = parseModInfoValue(new File(modRoot, "mod.info"), "id");
+                if (modId == null || modId.isEmpty()) modId = modRoot.getName();
+                modId = modId.replaceAll("[^A-Za-z0-9_.-]", "_");
+                File dest = new File(modsDir, modId);
+                deleteTree(dest);
+                copyTree(modRoot.toPath(), dest.toPath());
+
+                List<File> jars = new ArrayList<>();
+                for (String jarEntry : parseMultiModInfoValues(
+                        new File(dest, "mod.info"), "javaJarFile")) {
+                    File jar = new File(dest, jarEntry.replace('\\', '/'));
+                    if (jar.exists()) jars.add(jar);
+                }
+                seedApprovals(gameInstance.getHomePath(), modId, jars);
+            }
+        } finally {
+            deleteTree(staging);
+        }
+    }
+
+    private static String fetchText(String urlStr) {
+        HttpURLConnection connection = null;
+        try {
+            connection = (HttpURLConnection) new URL(urlStr).openConnection();
+            connection.setInstanceFollowRedirects(true);
+            connection.setConnectTimeout(30000);
+            connection.setReadTimeout(60000);
+            if (connection.getResponseCode() != HttpURLConnection.HTTP_OK) return null;
+            StringBuilder sb = new StringBuilder();
+            try (BufferedReader reader = new BufferedReader(new InputStreamReader(
+                    connection.getInputStream(), StandardCharsets.UTF_8))) {
+                String line;
+                while ((line = reader.readLine()) != null) sb.append(line).append("\n");
+            }
+            return sb.toString();
+        } catch (IOException e) {
+            return null;
+        } finally {
+            if (connection != null) connection.disconnect();
+        }
+    }
+
+    private static String parseModInfoValue(File modInfo, String key) {
+        List<String> values = parseMultiModInfoValues(modInfo, key);
+        return values.isEmpty() ? null : values.get(0);
+    }
+
+    private static List<String> parseMultiModInfoValues(File modInfo, String key) {
+        List<String> values = new ArrayList<>();
+        try (BufferedReader reader = new BufferedReader(new InputStreamReader(
+                Files.newInputStream(modInfo.toPath()), StandardCharsets.UTF_8))) {
+            String line;
+            while ((line = reader.readLine()) != null) {
+                int eq = line.indexOf('=');
+                if (eq <= 0) continue;
+                String k = line.substring(0, eq).trim();
+                String v = line.substring(eq + 1).trim();
+                if (k.equals(key) || (k.startsWith(key) && k.substring(key.length()).matches("\\d+"))) {
+                    values.add(v);
+                }
+            }
+        } catch (IOException ignored) {
+        }
+        return values;
+    }
+
+    private static void copyTree(java.nio.file.Path source, java.nio.file.Path dest)
+            throws IOException {
+        try (Stream<java.nio.file.Path> walk = Files.walk(source)) {
+            for (java.nio.file.Path p : (Iterable<java.nio.file.Path>) walk::iterator) {
+                java.nio.file.Path target = dest.resolve(source.relativize(p));
+                if (Files.isDirectory(p)) {
+                    Files.createDirectories(target);
+                } else {
+                    Files.createDirectories(target.getParent());
+                    Files.copy(p, target, StandardCopyOption.REPLACE_EXISTING);
+                }
+            }
+        }
+    }
+
+    private static void deleteTree(File file) {
+        if (file == null || !file.exists()) return;
+        try (Stream<java.nio.file.Path> walk = Files.walk(file.toPath())) {
+            walk.sorted((a, b) -> b.compareTo(a))
+                    .forEach(p -> {
+                        try {
+                            Files.deleteIfExists(p);
+                        } catch (IOException ignored) {
+                        }
+                    });
+        } catch (IOException ignored) {
+        }
+    }
+
+    public static final String ZOMBIE_BUDDY_JAR_NAME = C.deps.ZOMBIE_BUDDY_JAR_FILENAME;
+}
