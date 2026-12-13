@@ -181,10 +181,10 @@ public final class ModPack {
         if (mods == null) mods = new JSONObject();
         JSONObject perMod = mods.optJSONObject(modId);
         if (perMod == null) perMod = new JSONObject();
-        for (File jar : jars) {
-            perMod.put(FileUtils.sha256Hex(jar), true);
-        }
         try {
+            for (File jar : jars) {
+                perMod.put(FileUtils.sha256Hex(jar), true);
+            }
             mods.put(modId, perMod);
             root.put("mods", mods);
             Files.write(approvalsFile.toPath(), root.toString().getBytes(StandardCharsets.UTF_8));
