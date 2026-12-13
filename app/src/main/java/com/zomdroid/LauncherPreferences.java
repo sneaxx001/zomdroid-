@@ -25,6 +25,7 @@ public class LauncherPreferences {
     private String jvmArgs = "";
     private String envVars = "";
     private String performanceProfile = "";
+    private boolean showPerfOverlay = false;
     private boolean touchControlsEnabled = false;
 
     LauncherPreferences() {}
@@ -147,6 +148,15 @@ public class LauncherPreferences {
 
     public void setPerformanceProfile(String performanceProfile) {
         this.performanceProfile = performanceProfile != null ? performanceProfile : "";
+        saveToPreferences();
+    }
+
+    public boolean isShowPerfOverlay() {
+        return showPerfOverlay;
+    }
+
+    public void setShowPerfOverlay(boolean showPerfOverlay) {
+        this.showPerfOverlay = showPerfOverlay;
         saveToPreferences();
     }
 

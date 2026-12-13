@@ -53,6 +53,8 @@ public class C {
             public static final String ARE_DEPENDENCIES_INSTALLED = "areDependenciesInstalled";
             public static final String IS_LEGAL_NOTICE_ACCEPTED = "isLegalNoticeAccepted";
             public static final String LAST_GAME_DOWNLOAD_URL = "lastGameDownloadUrl";
+            public static final String LAST_UPDATE_CHECK_TIME = "lastUpdateCheckTime";
+            public static final String DISMISSED_UPDATE_VERSION = "dismissedUpdateVersion";
         }
     }
 }

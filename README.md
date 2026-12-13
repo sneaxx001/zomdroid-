@@ -66,7 +66,7 @@ Please report issues or suggest features via GitHub Issues
 
 - [GL4ES](https://github.com/ptitSeb/gl4es) - Used as the rendering backend
 
-- [Mesa](https://gitlab.freedesktop.org/mesa/mesa) - Used as the rendering backend (Zink, Freedreno Turnip driver)
+- [Mesa](https://gitlab.freedesktop.org/mesa/mesa) - Used as the rendering backend (Zink, Freedreno/Turnip Vulkan drivers; driver libraries and the JRE 21/25 bundles are taken from the [udarmolota/zomdroid](https://github.com/udarmolota/zomdroid) release builds, which package the PojavLauncherTeam OpenJDK builds)
 
 - [ByteBuddy](https://github.com/raphw/byte-buddy) - Used for java agent creation and runtime code generation
 

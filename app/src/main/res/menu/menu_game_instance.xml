@@ -12,6 +12,21 @@
         android:title="@string/game_instance_import_mod"
         app:showAsAction="never"/>
     <item
+        android:id="@+id/action_game_instance_manage_mods"
+        android:icon="@drawable/mt_icon_stack"
+        android:title="@string/game_instance_manage_mods"
+        app:showAsAction="never"/>
+    <item
+        android:id="@+id/action_game_instance_change_renderer"
+        android:icon="@drawable/mt_icon_settings"
+        android:title="@string/game_instance_change_renderer"
+        app:showAsAction="never"/>
+    <item
+        android:id="@+id/action_game_instance_storage_info"
+        android:icon="@drawable/mt_icon_folder"
+        android:title="@string/game_instance_storage_info"
+        app:showAsAction="never"/>
+    <item
         android:id="@+id/action_game_instance_manage_storage"
         android:icon="@drawable/mt_icon_folder"
         android:title="@string/game_instance_manage_storage"

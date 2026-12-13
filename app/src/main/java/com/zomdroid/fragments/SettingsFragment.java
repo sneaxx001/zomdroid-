@@ -197,6 +197,11 @@ public class SettingsFragment extends Fragment {
                         .setPositiveButton(R.string.dialog_button_ok, null)
                         .show());
 
+        // FPS overlay
+        binding.settingsPerfOverlaySwitch.setChecked(LauncherPreferences.requireSingleton().isShowPerfOverlay());
+        binding.settingsPerfOverlaySwitch.setOnCheckedChangeListener((v, isChecked) ->
+                LauncherPreferences.requireSingleton().setShowPerfOverlay(isChecked));
+
         // Debug mode
         binding.settingsDebugSwitch.setChecked(LauncherPreferences.requireSingleton().isDebug());
         binding.settingsDebugSwitch.setOnCheckedChangeListener((v, isChecked) ->

@@ -67,6 +67,10 @@ public class GameInstanceManager {
         saveToPreferences();
     }
 
+    public void saveInstances() {
+        saveToPreferences();
+    }
+
     public void markInstallationFinished(@NonNull GameInstance gameInstance) {
         gameInstance.markInstallationFinished();
         saveToPreferences();

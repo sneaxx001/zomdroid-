@@ -5,7 +5,10 @@ import android.content.Intent;
 import android.content.pm.ActivityInfo;
 import android.graphics.PixelFormat;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.system.ErrnoException;
+import android.view.Choreographer;
 import android.util.Log;
 import android.view.InputDevice;
 import android.view.KeyEvent;
@@ -31,6 +34,7 @@ import com.zomdroid.input.KeyboardManager;
 import com.zomdroid.databinding.ActivityGameBinding;
 import com.zomdroid.game.GameInstance;
 import com.zomdroid.game.GameInstanceManager;
+import com.zomdroid.perf.InstanceDefaults;
 
 import org.fmod.FMOD;
 
@@ -56,6 +60,28 @@ public class GameActivity extends AppCompatActivity
     private boolean systemKeyboardVisible = false;
 
     private float renderScale = 1f;
+
+    private final Handler perfHandler = new Handler(Looper.getMainLooper());
+    private boolean perfOverlayEnabled = false;
+    private int perfFrameCount = 0;
+    private long perfLastUiUpdateMs = 0;
+    private String perfRendererLabel = "";
+
+    private final Choreographer.FrameCallback perfFrameCallback = new Choreographer.FrameCallback() {
+        @Override
+        public void doFrame(long frameTimeNanos) {
+            perfFrameCount++;
+            Choreographer.getInstance().postFrameCallback(this);
+        }
+    };
+
+    private final Runnable perfUpdateRunnable = new Runnable() {
+        @Override
+        public void run() {
+            updatePerfOverlayText();
+            if (perfOverlayEnabled) perfHandler.postDelayed(this, 500);
+        }
+    };
 
     @SuppressLint({"UnsafeDynamicallyLoadedCode", "ClickableViewAccessibility"})
     @Override
@@ -109,6 +135,16 @@ public class GameActivity extends AppCompatActivity
         GameInstance gameInstance = GameInstanceManager.requireSingleton().getInstanceByName(gameInstanceName);
         if (gameInstance == null)
             throw new RuntimeException("Game instance with name " + gameInstanceName + " not found");
+
+        perfOverlayEnabled = LauncherPreferences.requireSingleton().isShowPerfOverlay();
+        perfRendererLabel = InstanceDefaults.effectiveRenderer(gameInstance,
+                LauncherPreferences.requireSingleton()).name();
+        if (perfOverlayEnabled) {
+            binding.gamePerfOverlayTv.setVisibility(View.VISIBLE);
+            perfLastUiUpdateMs = System.currentTimeMillis();
+            Choreographer.getInstance().postFrameCallback(perfFrameCallback);
+            perfHandler.postDelayed(perfUpdateRunnable, 500);
+        }
 
         System.loadLibrary("zomdroid");
 
@@ -505,7 +541,23 @@ public class GameActivity extends AppCompatActivity
         finish();
     }
 
+    private void updatePerfOverlayText() {
+        long now = System.currentTimeMillis();
+        long elapsedMs = Math.max(1, now - perfLastUiUpdateMs);
+        double fps = perfFrameCount * 1000d / elapsedMs;
+        double frameMs = fps > 0 ? 1000d / fps : 0;
+        perfFrameCount = 0;
+        perfLastUiUpdateMs = now;
+        Runtime runtime = Runtime.getRuntime();
+        long usedMb = (runtime.totalMemory() - runtime.freeMemory()) / 1048576;
+        long totalMb = runtime.totalMemory() / 1048576;
+        binding.gamePerfOverlayTv.setText(getString(R.string.perf_overlay_format,
+                (int) Math.round(fps), frameMs, usedMb, totalMb, perfRendererLabel));
+    }
+
     private void cleanupGameRuntime() {
+        Choreographer.getInstance().removeFrameCallback(perfFrameCallback);
+        perfHandler.removeCallbacksAndMessages(null);
         try { GameLauncher.destroySurface(); } catch (Throwable ignored) {}
         try { GameLauncher.destroyZomdroidWindow(); } catch (Throwable ignored) {}
         try { FMOD.close(); } catch (Throwable ignored) {}

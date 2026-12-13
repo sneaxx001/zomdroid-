@@ -7,6 +7,7 @@ import android.view.Surface;
 
 import com.zomdroid.input.InputNativeInterface;
 import com.zomdroid.game.GameInstance;
+import com.zomdroid.perf.InstanceDefaults;
 
 import java.io.File;
 import java.util.ArrayList;
@@ -16,6 +17,12 @@ public class GameLauncher {
 
     public static void launch(GameInstance gameInstance) throws ErrnoException {
         LauncherPreferences prefs = LauncherPreferences.requireSingleton();
+        LauncherPreferences.Renderer renderer =
+                InstanceDefaults.effectiveRenderer(gameInstance, prefs);
+        LauncherPreferences.VulkanDriver vulkanDriver =
+                InstanceDefaults.effectiveVulkanDriver(gameInstance, prefs);
+
+        InstanceDefaults.seedOptionsIni(gameInstance);
 
         Os.setenv("LIBGL_MIPMAP", "1", false);
 
@@ -27,12 +34,12 @@ public class GameLauncher {
         Os.setenv("GALLIUM_DRIVER", "zink", false);
 
         Os.setenv("ZOMDROID_CACHE_DIR", AppStorage.requireSingleton().getCachePath(), false);
-        Os.setenv("ZOMDROID_RENDERER", prefs.getRenderer().name(), false);
+        Os.setenv("ZOMDROID_RENDERER", renderer.name(), false);
 
-        switch (prefs.getRenderer()) {
+        switch (renderer) {
             case ZINK_ZFA:
             case ZINK_OSMESA:
-                String vulkanDriverName = prefs.getVulkanDriver().libName;
+                String vulkanDriverName = vulkanDriver.libName;
                 if (vulkanDriverName != null) {
                     Os.setenv("ZOMDROID_VULKAN_DRIVER_NAME", vulkanDriverName, false);
                 }
@@ -85,8 +92,18 @@ public class GameLauncher {
             }
         }
 
-        jvmArgs.add("-Dorg.lwjgl.opengl.libname=" + prefs.getRenderer().libName);
-        jvmArgs.add("-Dzomdroid.renderer=" + prefs.getRenderer().name());
+        // Per-instance heap (set automatically at creation) wins over the
+        // global profile heap because it is added later.
+        String heapOverride = gameInstance.getHeapOverride();
+        if (heapOverride != null && !heapOverride.isEmpty()) {
+            for (String arg : heapOverride.split(" ")) {
+                arg = arg.trim();
+                if (!arg.isEmpty()) jvmArgs.add(arg);
+            }
+        }
+
+        jvmArgs.add("-Dorg.lwjgl.opengl.libname=" + renderer.libName);
+        jvmArgs.add("-Dzomdroid.renderer=" + renderer.name());
         jvmArgs.add("-Dzomboid.steam=0");
         jvmArgs.add("-Dzomboid.znetlog=1");
         jvmArgs.add("-XX:ErrorFile=/dev/stdout");
@@ -96,7 +113,7 @@ public class GameLauncher {
         String homePath = AppStorage.requireSingleton().getHomePath();
 
         // Select JRE version: GL4ES (Build 41) uses JRE21, newer renderers use JRE25
-        String jreFolder = selectJreFolder(homePath, prefs.getRenderer());
+        String jreFolder = selectJreFolder(homePath, renderer);
         String ldLibraryPath = AppStorage.requireSingleton().getLibraryPath() + ":/system/lib64:"
                 + jreFolder + "/lib:" + jreFolder + "/lib/server:" + gameInstance.getJavaLibraryPath();
         GameLauncher.startGame(gameInstance.getGamePath(), ldLibraryPath, jvmArgs.toArray(new String[0]),

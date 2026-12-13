@@ -15,7 +15,9 @@ import android.graphics.Insets;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Handler;
 import android.os.IBinder;
+import android.os.Looper;
 import android.provider.DocumentsContract;
 import android.util.Log;
 import android.view.LayoutInflater;
@@ -28,6 +30,8 @@ import android.view.WindowInsets;
 import android.widget.ImageButton;
 import android.widget.LinearLayout;
 import android.widget.PopupMenu;
+import android.widget.RadioButton;
+import android.widget.RadioGroup;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -45,9 +49,13 @@ import androidx.navigation.Navigation;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.google.android.material.button.MaterialButton;
 import com.google.android.material.checkbox.MaterialCheckBox;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import com.google.android.material.switchmaterial.SwitchMaterial;
+import com.zomdroid.AppStorage;
 import com.zomdroid.C;
+import com.zomdroid.FileUtils;
 import com.zomdroid.GameActivity;
 import com.zomdroid.InstallerService;
 import com.zomdroid.R;
@@ -57,6 +65,20 @@ import com.zomdroid.databinding.TaskProgressDialogBinding;
 import com.zomdroid.game.GameInstance;
 import com.zomdroid.game.GameInstanceManager;
 import com.zomdroid.mods.ModPack;
+import com.zomdroid.perf.PerformanceProfile;
+
+import org.json.JSONObject;
+
+import java.io.BufferedReader;
+import java.io.File;
+import java.io.InputStreamReader;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
+import java.util.Comparator;
+import java.util.Locale;
+import java.util.Objects;
 
 public class LauncherFragment extends Fragment {
     private static final String LOG_TAG = LauncherFragment.class.getName();
@@ -227,7 +249,13 @@ public class LauncherFragment extends Fragment {
                         @Override
                         public boolean onMenuItemClick(MenuItem item) {
                             int itemId = item.getItemId();
-                            if (itemId == R.id.action_game_instance_install_mods) {
+                            if (itemId == R.id.action_game_instance_manage_mods) {
+                                showManageModsDialog(gameInstance);
+                            } else if (itemId == R.id.action_game_instance_change_renderer) {
+                                showInstanceRendererDialog(gameInstance);
+                            } else if (itemId == R.id.action_game_instance_storage_info) {
+                                showStorageDialog(gameInstance);
+                            } else if (itemId == R.id.action_game_instance_install_mods) {
                                 showInstallModsDialog(gameInstance);
                             } else if (itemId == R.id.action_game_instance_import_mod) {
                                 pendingImportInstanceName = gameInstance.getName();
@@ -353,6 +381,305 @@ public class LauncherFragment extends Fragment {
             updateDependencies();
         }
 
+    }
+
+    private LinearLayout modRow(LinearLayout container, String name) {
+        LinearLayout row = new LinearLayout(requireContext());
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        TextView nameTv = new TextView(requireContext());
+        nameTv.setText(name);
+        nameTv.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        row.addView(nameTv);
+        container.addView(row);
+        return row;
+    }
+
+    private SwitchMaterial rowSwitch(LinearLayout row, boolean checked) {
+        SwitchMaterial toggle = new SwitchMaterial(requireContext());
+        toggle.setChecked(checked);
+        row.addView(toggle);
+        return toggle;
+    }
+
+    private void showManageModsDialog(GameInstance gameInstance) {
+        LinearLayout container = new LinearLayout(requireContext());
+        container.setOrientation(LinearLayout.VERTICAL);
+        int padding = (int) (20 * requireContext().getResources().getDisplayMetrics().density);
+        container.setPadding(padding, padding / 2, padding, 0);
+        boolean anyRow = false;
+
+        File zbJar = new File(gameInstance.getZombieBuddyJarPath());
+        File zbDisabled = new File(gameInstance.getZombieBuddyJarPath() + ".disabled");
+        if (zbJar.exists() || zbDisabled.exists()) {
+            anyRow = true;
+            LinearLayout row = modRow(container, "ZombieBuddy");
+            SwitchMaterial toggle = rowSwitch(row, zbJar.exists());
+            toggle.setOnCheckedChangeListener((button, isChecked) -> {
+                File from = isChecked ? zbDisabled : zbJar;
+                File to = isChecked ? zbJar : zbDisabled;
+                //noinspection ResultOfMethodCallIgnored
+                from.renameTo(to);
+                adapter.notifyDataSetChanged();
+            });
+        }
+
+        File modsDir = new File(gameInstance.getModsPath());
+        File[] mods = modsDir.listFiles((dir, name) ->
+                new File(dir, name).isDirectory() && !name.equals(".import_tmp"));
+        if (mods != null) {
+            Arrays.sort(mods, Comparator.comparing(File::getName));
+            for (File modDir : mods) {
+                anyRow = true;
+                boolean disabled = modDir.getName().endsWith(".disabled");
+                String display = disabled
+                        ? modDir.getName().substring(0, modDir.getName().length() - ".disabled".length())
+                        : modDir.getName();
+                LinearLayout row = modRow(container, display);
+                SwitchMaterial toggle = rowSwitch(row, !disabled);
+                toggle.setOnCheckedChangeListener((button, isChecked) -> {
+                    File target = new File(modsDir, display + (isChecked ? "" : ".disabled"));
+                    //noinspection ResultOfMethodCallIgnored
+                    modDir.renameTo(target);
+                });
+                ImageButton deleteIb = new ImageButton(requireContext());
+                deleteIb.setImageResource(R.drawable.mt_icon_delete);
+                deleteIb.setBackground(null);
+                deleteIb.setContentDescription(getString(R.string.game_instance_delete));
+                row.addView(deleteIb);
+                deleteIb.setOnClickListener(v -> {
+                    new MaterialAlertDialogBuilder(requireContext())
+                            .setTitle(R.string.dialog_title_delete_mod)
+                            .setMessage(getString(R.string.dialog_delete_mod_message, display))
+                            .setPositiveButton(R.string.dialog_button_confirm, (d, w) -> {
+                                FileUtils.deleteDirectory(modDir);
+                                showManageModsDialog(gameInstance);
+                            })
+                            .setNegativeButton(R.string.dialog_button_cancel, null)
+                            .show();
+                });
+            }
+        }
+
+        if (!anyRow) {
+            TextView emptyTv = new TextView(requireContext());
+            emptyTv.setText(R.string.mods_manage_empty);
+            container.addView(emptyTv);
+        }
+
+        new MaterialAlertDialogBuilder(requireContext())
+                .setTitle(R.string.mods_manage_title)
+                .setView(container)
+                .setPositiveButton(R.string.dialog_button_ok, null)
+                .show();
+    }
+
+    private void showInstanceRendererDialog(GameInstance gameInstance) {
+        LinearLayout container = new LinearLayout(requireContext());
+        container.setOrientation(LinearLayout.VERTICAL);
+        int padding = (int) (20 * requireContext().getResources().getDisplayMetrics().density);
+        container.setPadding(padding, padding / 2, padding, 0);
+
+        RadioGroup radioGroup = new RadioGroup(requireContext());
+        String[] values = {null, "GL4ES", "ZINK_ZFA", "ZINK_OSMESA"};
+        String[] labels = {getString(R.string.renderer_auto), "GL4ES", "ZINK_ZFA", "ZINK_OSMESA"};
+        int checkedIndex = 0;
+        for (int i = 0; i < values.length; i++) {
+            RadioButton radioButton = new RadioButton(requireContext());
+            radioButton.setId(View.generateViewId());
+            radioButton.setText(labels[i]);
+            radioButton.setTag(values[i]);
+            radioGroup.addView(radioButton);
+            if (Objects.equals(values[i], gameInstance.getRendererOverride())) {
+                checkedIndex = i;
+            }
+        }
+        radioGroup.check(radioGroup.getChildAt(checkedIndex).getId());
+        container.addView(radioGroup);
+
+        new MaterialAlertDialogBuilder(requireContext())
+                .setTitle(R.string.renderer_dialog_title)
+                .setView(container)
+                .setPositiveButton(R.string.dialog_button_confirm, (dialog, which) -> {
+                    RadioButton checked = container.findViewById(radioGroup.getCheckedRadioButtonId());
+                    String value = checked == null ? null : (String) checked.getTag();
+                    gameInstance.setRendererOverride(value);
+                    if (value != null && value.startsWith("ZINK")
+                            && PerformanceProfile.isAdrenoDevice()) {
+                        gameInstance.setVulkanDriverOverride("FREEDRENO");
+                    } else {
+                        gameInstance.setVulkanDriverOverride(null);
+                    }
+                    GameInstanceManager.requireSingleton().saveInstances();
+                    adapter.notifyDataSetChanged();
+                })
+                .setNegativeButton(R.string.dialog_button_cancel, null)
+                .show();
+    }
+
+    private static long dirSize(File dir) {
+        if (dir == null || !dir.exists()) return 0;
+        File[] files = dir.listFiles();
+        if (files == null) return dir.length();
+        long size = 0;
+        for (File file : files) {
+            size += file.isDirectory() ? dirSize(file) : file.length();
+        }
+        return size;
+    }
+
+    private static String formatSize(long bytes) {
+        String[] units = {"B", "KB", "MB", "GB"};
+        double value = bytes;
+        int unit = 0;
+        while (value >= 1024 && unit < units.length - 1) {
+            value /= 1024;
+            unit++;
+        }
+        return String.format(Locale.US, "%.1f %s", value, units[unit]);
+    }
+
+    private void showStorageDialog(GameInstance gameInstance) {
+        LinearLayout container = new LinearLayout(requireContext());
+        container.setOrientation(LinearLayout.VERTICAL);
+        int padding = (int) (20 * requireContext().getResources().getDisplayMetrics().density);
+        container.setPadding(padding, padding / 2, padding, 0);
+
+        TextView sizesTv = new TextView(requireContext());
+        sizesTv.setText(R.string.storage_calculating);
+        container.addView(sizesTv);
+
+        MaterialButton clearCacheMb = new MaterialButton(requireContext());
+        clearCacheMb.setText(R.string.storage_clear_cache);
+        LinearLayout.LayoutParams clearParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        clearParams.topMargin = padding / 2;
+        clearCacheMb.setLayoutParams(clearParams);
+        clearCacheMb.setOnClickListener(v -> {
+            File cacheDir = new File(AppStorage.requireSingleton().getCachePath());
+            File[] files = cacheDir.listFiles();
+            if (files != null) {
+                for (File file : files) FileUtils.deleteDirectory(file);
+            }
+            Toast.makeText(requireContext(), R.string.storage_cache_cleared, Toast.LENGTH_SHORT).show();
+        });
+        container.addView(clearCacheMb);
+
+        MaterialButton deleteDownloadsMb = new MaterialButton(requireContext());
+        deleteDownloadsMb.setText(R.string.storage_delete_downloads);
+        LinearLayout.LayoutParams downloadsParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        downloadsParams.topMargin = padding / 4;
+        deleteDownloadsMb.setLayoutParams(downloadsParams);
+        deleteDownloadsMb.setOnClickListener(v -> {
+            FileUtils.deleteDirectory(new File(gameInstance.getHomePath() + "/downloads"));
+            Toast.makeText(requireContext(), R.string.storage_downloads_deleted, Toast.LENGTH_SHORT).show();
+        });
+        container.addView(deleteDownloadsMb);
+
+        AlertDialog dialog = new MaterialAlertDialogBuilder(requireContext())
+                .setTitle(R.string.storage_title)
+                .setView(container)
+                .setPositiveButton(R.string.dialog_button_ok, null)
+                .create();
+        dialog.show();
+
+        new Thread(() -> {
+            long total = dirSize(new File(gameInstance.getHomePath()));
+            long game = dirSize(new File(gameInstance.getGamePath()));
+            long mods = dirSize(new File(gameInstance.getModsPath()));
+            String text = getString(R.string.storage_total, formatSize(total)) + "\n"
+                    + getString(R.string.storage_game, formatSize(game)) + "\n"
+                    + getString(R.string.storage_mods, formatSize(mods));
+            new Handler(Looper.getMainLooper()).post(() -> {
+                if (dialog.isShowing()) sizesTv.setText(text);
+            });
+        }).start();
+    }
+
+    private void checkForUpdates() {
+        if (!isAdded()) return;
+        SharedPreferences prefs = requireContext().getSharedPreferences(C.shprefs.NAME, MODE_PRIVATE);
+        long lastCheck = prefs.getLong(C.shprefs.keys.LAST_UPDATE_CHECK_TIME, 0);
+        long now = System.currentTimeMillis();
+        if (now - lastCheck < 24L * 60 * 60 * 1000) return;
+        prefs.edit().putLong(C.shprefs.keys.LAST_UPDATE_CHECK_TIME, now).apply();
+
+        String currentVersion = "";
+        try {
+            currentVersion = requireContext().getPackageManager()
+                    .getPackageInfo(requireContext().getPackageName(), 0).versionName;
+        } catch (Exception ignored) {
+        }
+        if (currentVersion == null) currentVersion = "";
+        final String current = currentVersion;
+
+        new Thread(() -> {
+            String latest = null;
+            HttpURLConnection connection = null;
+            try {
+                connection = (HttpURLConnection) new URL(
+                        "https://api.github.com/repos/sneaxx001/zomdroid-/releases/latest").openConnection();
+                connection.setRequestProperty("User-Agent", "ZomdroidLauncher");
+                connection.setConnectTimeout(10000);
+                connection.setReadTimeout(10000);
+                if (connection.getResponseCode() != HttpURLConnection.HTTP_OK) return;
+                StringBuilder body = new StringBuilder();
+                try (BufferedReader reader = new BufferedReader(new InputStreamReader(
+                        connection.getInputStream(), StandardCharsets.UTF_8))) {
+                    String line;
+                    while ((line = reader.readLine()) != null) body.append(line);
+                }
+                latest = new JSONObject(body.toString()).optString("tag_name", "")
+                        .replaceFirst("^v", "").trim();
+            } catch (Exception ignored) {
+                return;
+            } finally {
+                if (connection != null) connection.disconnect();
+            }
+            if (latest == null || latest.isEmpty() || !isNewerVersion(latest, current)) return;
+            String dismissed = prefs.getString(C.shprefs.keys.DISMISSED_UPDATE_VERSION, "");
+            if (latest.equals(dismissed)) return;
+            final String latestVersion = latest;
+            new Handler(Looper.getMainLooper()).post(() -> {
+                if (!isAdded()) return;
+                new MaterialAlertDialogBuilder(requireContext())
+                        .setTitle(R.string.update_available_title)
+                        .setMessage(getString(R.string.update_available_message, latestVersion, current))
+                        .setPositiveButton(R.string.update_open_release, (dialog, which) -> {
+                            Intent intent = new Intent(Intent.ACTION_VIEW,
+                                    Uri.parse("https://github.com/sneaxx001/zomdroid-/releases/tag/v" + latestVersion));
+                            startActivity(intent);
+                        })
+                        .setNegativeButton(R.string.dialog_button_close, (dialog, which) ->
+                                prefs.edit().putString(C.shprefs.keys.DISMISSED_UPDATE_VERSION,
+                                        latestVersion).apply())
+                        .show();
+            });
+        }).start();
+    }
+
+    private static boolean isNewerVersion(String latest, String current) {
+        int[] latestParts = parseVersionParts(latest);
+        int[] currentParts = parseVersionParts(current);
+        int length = Math.max(latestParts.length, currentParts.length);
+        for (int i = 0; i < length; i++) {
+            int l = i < latestParts.length ? latestParts[i] : 0;
+            int c = i < currentParts.length ? currentParts[i] : 0;
+            if (l != c) return l > c;
+        }
+        return false;
+    }
+
+    private static int[] parseVersionParts(String version) {
+        if (version == null) return new int[0];
+        String[] parts = version.split("\\.");
+        int[] result = new int[parts.length];
+        for (int i = 0; i < parts.length; i++) {
+            String digits = parts[i].replaceAll("[^0-9].*$", "");
+            result[i] = digits.isEmpty() ? 0 : Integer.parseInt(digits);
+        }
+        return result;
     }
 
     private void showInstallModsDialog(GameInstance gameInstance) {
@@ -483,7 +810,12 @@ public class LauncherFragment extends Fragment {
     private void updateDependencies() {
         boolean areDependenciesInstalled = requireContext().getSharedPreferences(C.shprefs.NAME, MODE_PRIVATE)
                 .getBoolean(C.shprefs.keys.ARE_DEPENDENCIES_INSTALLED, false);
-        if (!areDependenciesInstalled) {
+        // Existing installs from before the JRE 21/25 bundles existed have
+        // the flag set but are missing the versioned JREs: re-run the
+        // (hash-based, selective) installer task to fill the gap.
+        boolean jre25Installed = new File(AppStorage.requireSingleton().getHomePath()
+                + "/" + C.deps.JRE_25 + "/lib/server/libjvm.so").exists();
+        if (!areDependenciesInstalled || !jre25Installed) {
             Intent installerIntent = new Intent(requireContext(), InstallerService.class);
             installerIntent.putExtra(InstallerService.EXTRA_COMMAND, InstallerService.Task.INSTALL_DEPENDENCIES.ordinal());
             requireContext().startForegroundService(installerIntent);
@@ -510,6 +842,7 @@ public class LauncherFragment extends Fragment {
             adapter.notifyDataSetChanged();
             updateEmptyState();
         }
+        checkForUpdates();
         bindInstallerService();
 
         IntentFilter filter = new IntentFilter();

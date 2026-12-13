@@ -29,6 +29,7 @@ import com.google.gson.reflect.TypeToken;
 import com.zomdroid.game.GameInstance;
 import com.zomdroid.game.GameInstanceManager;
 import com.zomdroid.mods.ModPack;
+import com.zomdroid.perf.InstanceDefaults;
 
 import java.io.File;
 import java.io.FileInputStream;
@@ -133,6 +134,9 @@ public class InstallerService extends Service implements TaskProgressListener {
                 return;
             }
 
+            InstanceDefaults.applyDefaults(gameInstance, this);
+            InstanceDefaults.seedOptionsIni(gameInstance);
+
             String modsWarning = installModsQuietly(gameInstance, modsMask);
 
             GameInstanceManager.requireSingleton().markInstallationFinished(gameInstance);
@@ -195,6 +199,9 @@ public class InstallerService extends Service implements TaskProgressListener {
                 finishWithError(getString(R.string.dialog_title_failed_to_create_instance), e.toString());
                 return;
             }
+
+            InstanceDefaults.applyDefaults(gameInstance, this);
+            InstanceDefaults.seedOptionsIni(gameInstance);
 
             String modsWarning = installModsQuietly(gameInstance, modsMask);
 
@@ -330,6 +337,40 @@ public class InstallerService extends Service implements TaskProgressListener {
                         FileUtils.deleteDirectory(jreDir);
                     InputStream libsBundleInStream = getAssets().open(C.assets.BUNDLES_JRE);
                     FileUtils.extractTarXzToDisk(libsBundleInStream, jrePath, this, 0);
+                }
+            } catch (IOException e) {
+                finishWithError(getString(R.string.dialog_title_failed_to_install_dependencies), e.toString());
+                return;
+            }
+
+            Long jre25HashOld = oldBundlesHashesMap.get(C.assets.BUNDLES_JRE25);
+            try {
+                Long jre25HashNew = FileUtils.generateCRC32ForAsset(this, C.assets.BUNDLES_JRE25);
+                newBundlesHashesMap.put(C.assets.BUNDLES_JRE25, jre25HashNew);
+                if (jre25HashOld == null || !jre25HashOld.equals(jre25HashNew)) {
+                    String jre25Path = AppStorage.requireSingleton().getHomePath() + "/" + C.deps.JRE_25;
+                    File jre25Dir = new File(jre25Path);
+                    if (jre25Dir.exists())
+                        FileUtils.deleteDirectory(jre25Dir);
+                    InputStream jre25BundleInStream = getAssets().open(C.assets.BUNDLES_JRE25);
+                    FileUtils.extractTarXzToDisk(jre25BundleInStream, jre25Path, this, 0);
+                }
+            } catch (IOException e) {
+                finishWithError(getString(R.string.dialog_title_failed_to_install_dependencies), e.toString());
+                return;
+            }
+
+            Long jre21HashOld = oldBundlesHashesMap.get(C.assets.BUNDLES_JRE21);
+            try {
+                Long jre21HashNew = FileUtils.generateCRC32ForAsset(this, C.assets.BUNDLES_JRE21);
+                newBundlesHashesMap.put(C.assets.BUNDLES_JRE21, jre21HashNew);
+                if (jre21HashOld == null || !jre21HashOld.equals(jre21HashNew)) {
+                    String jre21Path = AppStorage.requireSingleton().getHomePath() + "/" + C.deps.JRE_21;
+                    File jre21Dir = new File(jre21Path);
+                    if (jre21Dir.exists())
+                        FileUtils.deleteDirectory(jre21Dir);
+                    InputStream jre21BundleInStream = getAssets().open(C.assets.BUNDLES_JRE21);
+                    FileUtils.extractTarXzToDisk(jre21BundleInStream, jre21Path, this, 0);
                 }
             } catch (IOException e) {
                 finishWithError(getString(R.string.dialog_title_failed_to_install_dependencies), e.toString());

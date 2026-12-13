@@ -1,0 +1,127 @@
+package com.zomdroid.perf;
+
+import android.content.Context;
+
+import com.zomdroid.LauncherPreferences;
+import com.zomdroid.game.GameInstance;
+
+import java.io.File;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.util.LinkedHashMap;
+import java.util.Map;
+
+/**
+ * Per-instance defaults, applied automatically when an instance is created
+ * and consulted at launch time. Instance overrides win over the global
+ * preferences (including performance profiles), and can be changed later
+ * from the instance menu in the launcher.
+ */
+public final class InstanceDefaults {
+
+    private InstanceDefaults() {
+    }
+
+    public static LauncherPreferences.Renderer effectiveRenderer(
+            GameInstance gameInstance, LauncherPreferences prefs) {
+        if (gameInstance != null && gameInstance.getRendererOverride() != null
+                && !gameInstance.getRendererOverride().isEmpty()) {
+            try {
+                return LauncherPreferences.Renderer.valueOf(gameInstance.getRendererOverride());
+            } catch (IllegalArgumentException ignored) {
+            }
+        }
+        return prefs.getRenderer();
+    }
+
+    public static LauncherPreferences.VulkanDriver effectiveVulkanDriver(
+            GameInstance gameInstance, LauncherPreferences prefs) {
+        if (gameInstance != null && gameInstance.getVulkanDriverOverride() != null
+                && !gameInstance.getVulkanDriverOverride().isEmpty()) {
+            try {
+                return LauncherPreferences.VulkanDriver.valueOf(gameInstance.getVulkanDriverOverride());
+            } catch (IllegalArgumentException ignored) {
+            }
+        }
+        return prefs.getVulkanDriver();
+    }
+
+    /**
+     * Picks sensible renderer/driver/heap defaults for a freshly created
+     * instance based on its build and this device:
+     * Build 42 prefers Zink+Freedreno on Adreno (GL4ES elsewhere);
+     * Build 41 stays on GL4ES. Heap follows the performance profiles'
+     * RAM-based sizing.
+     */
+    public static void applyDefaults(GameInstance gameInstance, Context context) {
+        long ramBytes = PerformanceProfile.totalRamBytes(context);
+        if (gameInstance.isBuild42()) {
+            if (PerformanceProfile.isAdrenoDevice()) {
+                gameInstance.setRendererOverride(LauncherPreferences.Renderer.ZINK_ZFA.name());
+                gameInstance.setVulkanDriverOverride(LauncherPreferences.VulkanDriver.FREEDRENO.name());
+            } else {
+                gameInstance.setRendererOverride(LauncherPreferences.Renderer.GL4ES.name());
+            }
+            int heapGb = PerformanceProfile.heapGbFor(ramBytes, PerformanceProfile.BALANCED);
+            gameInstance.setHeapOverride(heapArgs(heapGb));
+        } else {
+            gameInstance.setRendererOverride(LauncherPreferences.Renderer.GL4ES.name());
+            int heapGb = PerformanceProfile.heapGbFor(ramBytes, PerformanceProfile.PERFORMANCE);
+            gameInstance.setHeapOverride(heapArgs(heapGb));
+        }
+    }
+
+    private static String heapArgs(int heapGb) {
+        return "-Xms" + Math.max(1, heapGb / 2) + "g -Xmx" + heapGb + "g";
+    }
+
+    // Mobile-friendly client options (Zomboid/options.ini, camelCase keys).
+    // Existing files are only patched for keys they already contain, so an
+    // unknown key spelling on a given game build can never break the file.
+    private static final String[][] OPTIONS_SEED = {
+            {"lightFPS", "10"},
+            {"bloodDecals", "30"},
+            {"corpseShadows", "false"},
+            {"textureCompression", "true"},
+    };
+
+    public static void seedOptionsIni(GameInstance gameInstance) {
+        try {
+            File dir = new File(gameInstance.getHomePath() + "/Zomboid");
+            if (!dir.exists() && !dir.mkdirs()) return;
+            File ini = new File(dir, "options.ini");
+
+            Map<String, String> seed = new LinkedHashMap<>();
+            for (String[] entry : OPTIONS_SEED) seed.put(entry[0], entry[1]);
+
+            StringBuilder out = new StringBuilder();
+            if (ini.exists()) {
+                for (String line : Files.readAllLines(ini.toPath(), StandardCharsets.UTF_8)) {
+                    String key = null;
+                    int eq = line.indexOf('=');
+                    if (eq > 0) key = line.substring(0, eq).trim();
+                    if (key != null && seed.containsKey(key)) {
+                        out.append(key).append("=").append(seed.remove(key)).append("\n");
+                    } else {
+                        out.append(line).append("\n");
+                    }
+                }
+            } else {
+                for (Map.Entry<String, String> e : seed.entrySet()) {
+                    out.append(e.getKey()).append("=").append(e.getValue()).append("\n");
+                }
+            }
+            File tmp = new File(dir, "options.ini.tmp");
+            Files.write(tmp.toPath(), out.toString().getBytes(StandardCharsets.UTF_8));
+            if (!tmp.renameTo(ini)) {
+                // Fall back to a direct write if rename is not possible.
+                Files.write(ini.toPath(), out.toString().getBytes(StandardCharsets.UTF_8));
+                //noinspection ResultOfMethodCallIgnored
+                tmp.delete();
+            }
+        } catch (IOException ignored) {
+            // Best effort only: never block game launch over options seeding.
+        }
+    }
+}

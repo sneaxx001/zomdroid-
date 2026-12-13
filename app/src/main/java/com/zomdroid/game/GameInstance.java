@@ -26,6 +26,11 @@ public class GameInstance {
     private String mainClassName;
     private String javaAgentPath;
     private String javaAgentArgs;
+    // Per-instance overrides set automatically at creation time (or via the
+    // instance menu). Null/empty means "fall back to the global preference".
+    private String rendererOverride;
+    private String vulkanDriverOverride;
+    private String heapOverride;
 
     public GameInstance(String name, InstallationPreset preset) throws FileSystemException {
         this.name = name;
@@ -83,6 +88,30 @@ public class GameInstance {
             if (jar.startsWith("imgui-binding")) return true;
         }
         return false;
+    }
+
+    public String getRendererOverride() {
+        return rendererOverride;
+    }
+
+    public void setRendererOverride(String rendererOverride) {
+        this.rendererOverride = rendererOverride;
+    }
+
+    public String getVulkanDriverOverride() {
+        return vulkanDriverOverride;
+    }
+
+    public void setVulkanDriverOverride(String vulkanDriverOverride) {
+        this.vulkanDriverOverride = vulkanDriverOverride;
+    }
+
+    public String getHeapOverride() {
+        return heapOverride;
+    }
+
+    public void setHeapOverride(String heapOverride) {
+        this.heapOverride = heapOverride;
     }
 
     public String getLdLibraryPathForEmulation() {

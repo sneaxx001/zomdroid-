@@ -204,4 +204,28 @@
     <string name="perf_gpu_other">non-Adreno GPU</string>
     <string name="perf_profile_applied_summary">Applied: %1$s • Renderer: %2$s • Resolution: %3$d%% • Heap: %4$s</string>
     <string name="perf_profile_none">No profile applied yet</string>
+
+    <string name="perf_overlay_title">FPS overlay in game</string>
+    <string name="perf_overlay_format">FPS %1$d • %2$.1f ms\nHeap %3$d / %4$d MB\n%5$s</string>
+    <string name="game_instance_manage_mods">Manage mods…</string>
+    <string name="game_instance_change_renderer">Renderer…</string>
+    <string name="game_instance_storage_info">Storage…</string>
+    <string name="mods_manage_title">Mods</string>
+    <string name="mods_manage_empty">No mods installed yet</string>
+    <string name="dialog_title_delete_mod">Delete mod?</string>
+    <string name="dialog_delete_mod_message">Delete «%1$s» and all its files?</string>
+    <string name="renderer_dialog_title">Renderer for this instance</string>
+    <string name="renderer_auto">Auto (global settings)</string>
+    <string name="storage_title">Storage</string>
+    <string name="storage_calculating">Calculating…</string>
+    <string name="storage_total">Total: %1$s</string>
+    <string name="storage_game">Game files: %1$s</string>
+    <string name="storage_mods">Mods: %1$s</string>
+    <string name="storage_clear_cache">Clear cache</string>
+    <string name="storage_cache_cleared">Cache cleared</string>
+    <string name="storage_delete_downloads">Delete leftover downloads</string>
+    <string name="storage_downloads_deleted">Leftover downloads deleted</string>
+    <string name="update_available_title">Update available</string>
+    <string name="update_available_message">Version %1$s is available (you have %2$s). Open the release page to download it?</string>
+    <string name="update_open_release">Open release</string>
 </resources>
