@@ -24,6 +24,7 @@ public class LauncherPreferences {
     private AudioAPI audioAPI = AudioAPI.AAUDIO;
     private String jvmArgs = "";
     private String envVars = "";
+    private String performanceProfile = "";
     private boolean touchControlsEnabled = false;
 
     LauncherPreferences() {}
@@ -137,6 +138,15 @@ public class LauncherPreferences {
 
     public void setEnvVars(String envVars) {
         this.envVars = envVars != null ? envVars : "";
+        saveToPreferences();
+    }
+
+    public String getPerformanceProfile() {
+        return performanceProfile != null ? performanceProfile : "";
+    }
+
+    public void setPerformanceProfile(String performanceProfile) {
+        this.performanceProfile = performanceProfile != null ? performanceProfile : "";
         saveToPreferences();
     }
 

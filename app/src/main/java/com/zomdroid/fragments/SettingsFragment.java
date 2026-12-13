@@ -20,6 +20,7 @@ import com.zomdroid.C;
 import com.zomdroid.LauncherPreferences;
 import com.zomdroid.R;
 import com.zomdroid.databinding.FragmentSettingsBinding;
+import com.zomdroid.perf.PerformanceProfile;
 
 import java.io.File;
 
@@ -201,9 +202,74 @@ public class SettingsFragment extends Fragment {
         binding.settingsDebugSwitch.setOnCheckedChangeListener((v, isChecked) ->
                 LauncherPreferences.requireSingleton().setDebug(isChecked));
 
+        // Performance profile
+        LauncherPreferences prefs = LauncherPreferences.requireSingleton();
+        long totalRam = PerformanceProfile.totalRamBytes(requireContext());
+        int ramGb = (int) Math.round(totalRam / (1024d * 1024 * 1024));
+        PerformanceProfile recommended = PerformanceProfile.recommend(totalRam);
+        binding.settingsPerfRecommendedTv.setText(getString(R.string.perf_profile_recommended,
+                getString(recommended.labelResId()), ramGb,
+                getString(PerformanceProfile.isAdrenoDevice()
+                        ? R.string.perf_gpu_adreno : R.string.perf_gpu_other)));
+
+        final boolean[] applyingProfile = {false};
+        binding.settingsPerfProfileRg.setOnCheckedChangeListener((group, checkedId) -> {
+            if (applyingProfile[0]) return;
+            PerformanceProfile profile = null;
+            if (checkedId == R.id.settings_perf_performance_rb) {
+                profile = PerformanceProfile.PERFORMANCE;
+            } else if (checkedId == R.id.settings_perf_balanced_rb) {
+                profile = PerformanceProfile.BALANCED;
+            } else if (checkedId == R.id.settings_perf_quality_rb) {
+                profile = PerformanceProfile.QUALITY;
+            }
+            if (profile == null) return;
+
+            profile.apply(requireContext(), prefs);
+
+            // Refresh every control the profile may have changed.
+            binding.settingsRendererS.setSelection(
+                    rendererArrayAdapter.getPosition(prefs.getRenderer()));
+            isInitialVulkanSelection[0] = true;
+            binding.settingsVulkanDriverS.setSelection(
+                    vulkanDriverAdapter.getPosition(prefs.getVulkanDriver()));
+            binding.settingsResolutionScaleSb.setProgress(
+                    (int) (prefs.getRenderScale() * 100));
+            binding.settingsJargsEt.setText(prefs.getJvmArgs());
+            binding.settingsEnvVarsEt.setText(prefs.getEnvVars());
+            binding.settingsDebugSwitch.setChecked(prefs.isDebug());
+            updatePerfSummary(profile);
+        });
+
+        PerformanceProfile current = PerformanceProfile.fromName(prefs.getPerformanceProfile());
+        applyingProfile[0] = true;
+        if (current == PerformanceProfile.PERFORMANCE) {
+            binding.settingsPerfProfileRg.check(R.id.settings_perf_performance_rb);
+        } else if (current == PerformanceProfile.QUALITY) {
+            binding.settingsPerfProfileRg.check(R.id.settings_perf_quality_rb);
+        } else if (current == PerformanceProfile.BALANCED) {
+            binding.settingsPerfProfileRg.check(R.id.settings_perf_balanced_rb);
+        }
+        applyingProfile[0] = false;
+        updatePerfSummary(current);
+
         // Controller config
         binding.settingsControllerConfigMb.setOnClickListener(v ->
                 Navigation.findNavController(v).navigate(R.id.action_settings_to_controller_config));
+    }
+
+    private void updatePerfSummary(PerformanceProfile profile) {
+        if (binding == null) return;
+        if (profile == null) {
+            binding.settingsPerfSummaryTv.setText(R.string.perf_profile_none);
+            return;
+        }
+        LauncherPreferences prefs = LauncherPreferences.requireSingleton();
+        int heapGb = PerformanceProfile.heapGbFor(
+                PerformanceProfile.totalRamBytes(requireContext()), profile);
+        binding.settingsPerfSummaryTv.setText(getString(R.string.perf_profile_applied_summary,
+                getString(profile.labelResId()), prefs.getRenderer().name(),
+                (int) (prefs.getRenderScale() * 100), heapGb + "g"));
     }
 
     private void showVulkanDriverDialog(LauncherPreferences.VulkanDriver driver) {

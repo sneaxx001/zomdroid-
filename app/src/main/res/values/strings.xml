@@ -193,4 +193,15 @@
     <string name="game_instance_import_mod">Import mod (.zip)…</string>
     <string name="mods_dialog_title">Install mods</string>
     <string name="mod_import_no_mod_found">No mod.info found in this .zip — is it a Project Zomboid mod archive?</string>
+
+    <string name="settings_perf_profile_title">Performance profile</string>
+    <string name="settings_perf_profile_hint">A profile applies renderer, resolution scale, JVM heap/GC and Box64 logging in one tap. Every value below can still be tweaked afterwards.</string>
+    <string name="perf_profile_performance">Performance (maximum FPS)</string>
+    <string name="perf_profile_balanced">Balanced (recommended default)</string>
+    <string name="perf_profile_quality">Quality (best visuals)</string>
+    <string name="perf_profile_recommended">Recommended for this device: %1$s (%2$d GB RAM, %3$s)</string>
+    <string name="perf_gpu_adreno">Adreno GPU</string>
+    <string name="perf_gpu_other">non-Adreno GPU</string>
+    <string name="perf_profile_applied_summary">Applied: %1$s • Renderer: %2$s • Resolution: %3$d%% • Heap: %4$s</string>
+    <string name="perf_profile_none">No profile applied yet</string>
 </resources>

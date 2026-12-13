@@ -103,4 +103,15 @@
     <string name="delete_game_instance">Bu nümunə ilə bağlı bütün oyun faylları və məlumatlar (yadda saxlamalar, modlar, sevimli serverlər və s.) birdəfəlik itiriləcək</string>
     <string name="game_files_missing">Əmin ol ki, ProjectZomboid64 quraşdırma üçün istifadə olunan .zip arxivinin kök səviyyəsindədir. Düzgün paketləmək üçün bələdçiyə baxa bilərsiniz</string>
     <string name="game_files_not_for_linux">Project Zomboid-in Linux versiyası tələb olunur. Düzgün faylları yükləmək üçün bələdçiyə baxa bilərsiniz</string>
+
+    <string name="settings_perf_profile_title">Performans profili</string>
+    <string name="settings_perf_profile_hint">Profil bir toxunuşla renderer, çözünürlük miqyası, JVM heap/GC və Box64 loq səviyyəsini tətbiq edir. Aşağıdakı bütün dəyərləri sonra da dəyişə bilərsiniz.</string>
+    <string name="perf_profile_performance">Performance (maksimum FPS)</string>
+    <string name="perf_profile_balanced">Balanced (tövsiyə olunan default)</string>
+    <string name="perf_profile_quality">Quality (ən yaxşı görüntü)</string>
+    <string name="perf_profile_recommended">Bu cihaz üçün tövsiyə: %1$s (%2$d GB RAM, %3$s)</string>
+    <string name="perf_gpu_adreno">Adreno GPU</string>
+    <string name="perf_gpu_other">qeyri-Adreno GPU</string>
+    <string name="perf_profile_applied_summary">Tətbiq olundu: %1$s • Renderer: %2$s • Çözünürlük: %3$d%% • Heap: %4$s</string>
+    <string name="perf_profile_none">Hələ profil tətbiq olunmayıb</string>
 </resources>
