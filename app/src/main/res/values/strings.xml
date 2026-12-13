@@ -175,7 +175,7 @@
     <string name="mod_zombiebuddy_title">ZombieBuddy</string>
     <string name="mod_zombiebuddy_desc">Base framework for Java mods. Downloaded from the official GitHub release and loaded as a Java agent (Linux method).</string>
     <string name="mod_betterfps_title">ZBBetterFPS (Better FPS)</string>
-    <string name="mod_betterfps_desc">Performance mod that reduces rendered tiles. Requires ZombieBuddy. Downloaded from the author's GitHub repository.</string>
+    <string name="mod_betterfps_desc">Performance mod that reduces rendered tiles. Requires ZombieBuddy. Downloaded from the author\'s GitHub repository.</string>
     <string name="mod_viewpoint_title">Project Viewpoint</string>
     <string name="mod_viewpoint_desc">3D first/third-person camera (beta). Heavy on mobile — import its Workshop .zip later from the instance menu.</string>
     <string name="mod_viewpoint_not_included">Project Viewpoint is not part of the automatic install. Import its Workshop .zip from the instance menu after creation.</string>
