@@ -67,7 +67,8 @@ public class FileUtils {
 
     public static void extractZipToDisk(@NonNull InputStream inStream, @NonNull String destPath,
                                  TaskProgressListener taskProgressListener, long zipSize) throws IOException {
-        ZipArchiveInputStream zipArchiveInStream = new ZipArchiveInputStream(new BufferedInputStream(inStream, 1024 * 1024));
+        ZipArchiveInputStream zipArchiveInStream = new ZipArchiveInputStream(
+                new BufferedInputStream(inStream, 1024 * 1024), "UTF-8", true, true);
         ZipArchiveEntry entry;
         while ((entry = zipArchiveInStream.getNextEntry()) != null) {
             extractArchiveEntry(zipArchiveInStream, entry, destPath);
@@ -85,6 +86,11 @@ public class FileUtils {
             throw new RuntimeException("Failed to read archive entry");
         }
         File file = new File(destPath + "/" + archiveEntry.getName());
+        String root = new File(destPath).getCanonicalPath() + File.separator;
+        if (!file.getCanonicalPath().startsWith(root)
+                && !file.getCanonicalPath().equals(root.substring(0, root.length() - 1))) {
+            throw new IOException("Archive entry outside the destination: " + archiveEntry.getName());
+        }
         if (archiveEntry.isDirectory()) {
             if (!file.isDirectory() && !file.mkdirs()) {
                 throw new IOException("Failed to create directory " + file);
@@ -94,8 +100,16 @@ public class FileUtils {
             if (parent != null && !parent.isDirectory() && !parent.mkdirs()) {
                 throw new IOException("Failed to create directory " + parent);
             }
+            long written;
             try (OutputStream fileOutStream = new BufferedOutputStream(new FileOutputStream(file), 1024 * 1024)) {
-                IOUtils.copy(archiveInStream, fileOutStream);
+                written = IOUtils.copyLarge(archiveInStream, fileOutStream);
+            }
+            long expectedSize = archiveEntry.getSize();
+            if (expectedSize >= 0 && written != expectedSize) {
+                //noinspection ResultOfMethodCallIgnored
+                file.delete();
+                throw new IOException("Truncated extraction of " + archiveEntry.getName()
+                        + ": wrote " + written + " of " + expectedSize + " bytes");
             }
         }
     }
@@ -133,12 +147,21 @@ public class FileUtils {
         }
     }
 
+    public static boolean isWalkableDirectory(File file) {
+        return file.isDirectory() && !Files.isSymbolicLink(file.toPath());
+    }
+
     public static boolean deleteDirectory(File directory) {
+        // The argument itself can be a link - listFiles() would then hand us the contents of
+        // whatever it points at. Drop the link and leave the target alone.
+        if (Files.isSymbolicLink(directory.toPath())) return directory.delete();
         if (directory.exists()) {
             File[] files = directory.listFiles();
             if (files != null) {
                 for (File file : files) {
-                    if (file.isDirectory()) {
+                    // A symlink is deleted as a plain entry: recursing would wipe whatever it
+                    // points at, which lives outside the directory we were told to remove.
+                    if (isWalkableDirectory(file)) {
                         deleteDirectory(file);
                     } else {
                         file.delete();

@@ -11,12 +11,12 @@
 
     <string name="game_instance_name">Ad</string>
     <string name="game_instance_preset">Versiya (preset)</string>
-    <string name="game_instance_files">Oyun faylları (.zip)</string>
+    <string name="game_instance_files">Oyun faylları (.zip / GOG .sh)</string>
     <string name="game_instance_browse_files_hint">Fayl seç…</string>
     <string name="game_instance_no_file_selected">Fayl seçilməyib</string>
     <string name="game_instance_name_invalid">Yanlış ad</string>
     <string name="game_instance_name_already_exists">Bu ad artıq var</string>
-    <string name="game_instance_unsupported_extension">Yalnız .zip arxivlər dəstəklənir</string>
+    <string name="game_instance_unsupported_extension">Project Zomboid .zip, GOG Linux quraşdırıcısı (.sh) və ya onu ehtiva edən .zip seç</string>
 
     <string name="dialog_button_ok">OK</string>
     <string name="dialog_button_accept">Qəbul et</string>
@@ -65,7 +65,7 @@
     <string name="download_source_title">Oyun fayllarının mənbəyi</string>
     <string name="download_source_url">Birbaşa linkdən yüklə</string>
     <string name="download_source_url_hint">Linux oyun fayllarını ehtiva edən .zip arxivinə birbaşa linki yapışdır. Launcher onu (yarımçıq qalan yerədən davam etməklə) yükləyib oyunu bir kliklə quraşdırır. Oyunun lisenziyalı nüsxəsinə sahib olmalısınız.</string>
-    <string name="download_source_file">Bu cihazdan .zip faylı seç</string>
+    <string name="download_source_file">Bu cihazdan oyun faylı seç (.zip / GOG .sh)</string>
     <string name="download_url_hint">https://…/projectzomboid-linux-build42.zip</string>
     <string name="download_url_required">Əvvəlcə yükləmə linkini yapışdır</string>
     <string name="download_url_invalid">Düzgün http(s) linki daxil et</string>
@@ -83,6 +83,11 @@
 
     <string name="install_button">Oyunu quraşdır</string>
     <string name="install_downloading">Yüklənir…</string>
+    <string name="extracting">Çıxarılır…</string>
+    <string name="gog_extracting">GOG quraşdırıcısı açılır…</string>
+    <string name="copying_game_files">Oyun faylları kopyalanır…</string>
+    <string name="new_game_instance_analyzing">Oyun faylı analiz edilir, gözləyin…</string>
+    <string name="new_game_instance_detect_failed">Oyun faylı oxuna bilmədi. Onun düzgün Project Zomboid arxivi və ya GOG quraşdırıcısı olduğuna əmin olub yenidən cəhd et.</string>
     <string name="dialog_title_downloading_instance">Oyun yüklənir…</string>
     <string name="dialog_title_installing_mods">Modlar quraşdırılır…</string>
     <string name="dialog_title_mods_installed">Modlar uğurla quraşdırıldı</string>

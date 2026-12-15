@@ -186,6 +186,9 @@ public class GameActivity extends AppCompatActivity
                 if (!isGameStarted) {
                     gameThread = new Thread(() -> {
                         try {
+                            com.zomdroid.patch.ZbBetterFpsJarRepair.repair(GameActivity.this, gameInstance);
+                            com.zomdroid.patch.BetterFpsClassRepair.repair(gameInstance);
+                            com.zomdroid.patch.ViewpointSettingsSeed.seed(GameActivity.this, gameInstance);
                             GameLauncher.launch(gameInstance);
                         } catch (ErrnoException e) {
                             throw new RuntimeException(e);

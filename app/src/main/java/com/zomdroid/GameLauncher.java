@@ -24,12 +24,42 @@ public class GameLauncher {
 
         InstanceDefaults.seedOptionsIni(gameInstance);
 
+        // Build 42 runtime class fixes. Instance creation already applies most of
+        // these; running them at launch too covers instances upgraded from older
+        // launcher versions and patches refreshed after an in-place game update.
+        com.zomdroid.patch.ShaderUnitPatchApplier.applyIfNeeded(gameInstance);
+        com.zomdroid.patch.FmodLoadPatchApplier.applyIfNeeded(gameInstance);
+        com.zomdroid.patch.BinkVideoPatchApplier.applyIfNeeded(gameInstance);
+        com.zomdroid.patch.LightingTransmissionPatchApplier.restoreOriginalIfStubbed(gameInstance);
+        com.zomdroid.patch.ZNetStatisticsPatchApplier.applyIfNeeded(gameInstance);
+        com.zomdroid.patch.MainScreenStatePatchApplier.applyIfNeeded(gameInstance);
+        com.zomdroid.patch.ControllerTileCursorFix.applyIfNeeded(gameInstance);
+        com.zomdroid.patch.CoreFromGameJar.apply(gameInstance);
+        com.zomdroid.patch.NativeLibraryWorkarounds.disableIncompleteNativeLibraries(gameInstance);
+        com.zomdroid.patch.PathfindingWorkaround.forceJavaPathfinderFor4212Plus(gameInstance);
+        com.zomdroid.patch.LowercasePathAliases.repair(gameInstance);
+        retireBundledJassimp();
+        try { Os.unsetenv("ZOMDROID_JASSIMP64_OVERRIDE"); } catch (Throwable ignored) {}
+        // A 42.12+ instance that a previous build disabled stays disabled until repaired -
+        // the game would silently keep running the emulated importer forever otherwise.
+        File disabledTisJassimp = new File(gameInstance.getGamePath(),
+                "android/arm64-v8a/libjassimp64.so.disabled");
+        if (disabledTisJassimp.isFile()) {
+            File activeTisJassimp = new File(disabledTisJassimp.getParentFile(), "libjassimp64.so");
+            if (!activeTisJassimp.exists() && disabledTisJassimp.renameTo(activeTisJassimp)) {
+                Log.i(LOG_TAG, "Re-enabled the game's ARM64 libjassimp64.so");
+            }
+        }
+
         Os.setenv("LIBGL_MIPMAP", "1", false);
 
         Os.setenv("BOX64_LOG", "1", false);
         Os.setenv("BOX64_SHOWBT", "1", false);
 
         Os.setenv("BOX64_LD_LIBRARY_PATH", gameInstance.getLdLibraryPathForEmulation(), false);
+        // x86 emulation TSO barriers for the multithreaded Lighting library.
+        Os.setenv("BOX64_DYNAREC_STRONGMEM", "3", false);
+        Os.setenv("BOX64_DYNAREC_BIGBLOCK", "0", false);
 
         Os.setenv("GALLIUM_DRIVER", "zink", false);
 
@@ -112,16 +142,17 @@ public class GameLauncher {
 
         String homePath = AppStorage.requireSingleton().getHomePath();
 
-        // Select JRE version: GL4ES (Build 41) uses JRE21, newer renderers use JRE25
-        String jreFolder = selectJreFolder(homePath, renderer);
+        // Select JRE version: Build 41 with GL4ES uses JRE21; Build 42
+        // (especially 42.12+) and newer renderers use JRE25.
+        boolean preferJre21 = isLegacyRendererNeedingJre21(renderer) && !gameInstance.isBuild42();
+        String jreFolder = selectJreFolder(homePath, preferJre21);
         String ldLibraryPath = AppStorage.requireSingleton().getLibraryPath() + ":/system/lib64:"
                 + jreFolder + "/lib:" + jreFolder + "/lib/server:" + gameInstance.getJavaLibraryPath();
         GameLauncher.startGame(gameInstance.getGamePath(), ldLibraryPath, jvmArgs.toArray(new String[0]),
                 gameInstance.getMainClassName(), args.toArray(new String[0]));
     }
 
-    private static String selectJreFolder(String homePath, LauncherPreferences.Renderer renderer) {
-        boolean preferJre21 = isLegacyRendererNeedingJre21(renderer);
+    private static String selectJreFolder(String homePath, boolean preferJre21) {
         String preferredPath = homePath + "/" + (preferJre21 ? C.deps.JRE_21 : C.deps.JRE_25);
         if (new File(preferredPath).exists()) {
             return preferredPath;
@@ -136,6 +167,23 @@ public class GameLauncher {
 
     private static boolean isLegacyRendererNeedingJre21(LauncherPreferences.Renderer renderer) {
         return renderer == LauncherPreferences.Renderer.GL4ES;
+    }
+
+    /**
+     * Takes our bundled libjassimp64.so off java.library.path so each game
+     * version loads the importer it was built against (the game's own ARM64
+     * build on 42.12+, or its x86_64 build through box64 on B41).
+     */
+    static void retireBundledJassimp() {
+        File bundledJassimp = new File(AppStorage.requireSingleton().getHomePath(),
+                C.deps.LIBS_ANDROID_ARM64_v8a + "/libjassimp64.so");
+        if (!bundledJassimp.isFile()) return;
+        File retired = new File(bundledJassimp.getParentFile(), "libjassimp64.so.zomdroid-543-off");
+        if (bundledJassimp.renameTo(retired)) {
+            Log.i(LOG_TAG, "Bundled libjassimp64.so retired; the game's own importer will load");
+        } else {
+            Log.w(LOG_TAG, "Failed to retire bundled libjassimp64.so");
+        }
     }
 
     public static native int initZomdroidWindow();

@@ -10,16 +10,17 @@
 
 ## Features
 
-- Supports **Project Zomboid Build 41** (tested on 41.78.7) and **Build 42** (up to 42.7, versions 42.8 and later are not supported) 
+- Supports **Project Zomboid Build 41** (tested on 41.78.7) and **Build 42** (including fat-jar 42.12+ and 42.20–42.23 layouts)
+- **GOG support**: install directly from a GOG Linux offline installer (`.sh`) or a ZIP containing one — the installer's game payload is extracted in place, no manual repacking needed
 - Supports **Lua mods**
 - Supports **external controllers** with remapping and input preview
 - Supports **multiplayer** (direct IP connect, no Steam relay)
-- **One-click install from a direct link**: paste a link to your own Linux game `.zip` on the new-instance screen — the launcher downloads it (resumable) and installs the game. No game files are shipped or hosted by this project; you must own a licensed copy.
+- **One-click install from a direct link**: paste a link to your own Linux game `.zip` (or GOG `.sh`) on the new-instance screen — the launcher downloads it (resumable) and installs the game. No game files are shipped or hosted by this project; you must own a licensed copy.
 - **Bundled Java mods (Build 42 only)**: ZombieBuddy (loaded as a `-javaagent` from the game folder, per the official Linux install method), ZBBetterFPS ("Better FPS", assembled from the author's GitHub repo with pre-seeded `~/.zombie_buddy/mod_approvals.json`), and Project Viewpoint via Workshop `.zip` import from the instance menu (optional, off by default, heavy on mobile GPUs). Build 41 instances do not install or load the Java agent. The "Add mod…" menu entry opens the file picker in the Download folder and imports the selected mod archive into the instance automatically.
 
 [Discord](https://discord.gg/dv28MgtaNn)
 
-## System requirements 
+## System requirements
 
 - Android 11
 - 3GB of free RAM (usually achievable on devices with at least 5-6GB of total RAM)
@@ -29,21 +30,21 @@
 
 Planned features in order of priority:
  UI refinement, Google Play release.
- 
+
  request features on discord: @etonedemid or my mail etonedemid@gmail.com
- 
+
 ## Prebuilt binaries and JARs
 
-Prebuilt binaries and JARs are located in the `app/src/main/assets/dependencies` folder,  
+Prebuilt binaries and JARs are located in the `app/src/main/assets/dependencies` folder,
 **except** for **Box64** and **GLFW**, which are built alongside the Zomdroid APK.
 
 All Zomdroid dependencies—**except Box64 and GLFW**—can be either:
-- Built from the [zomdroid-dependencies](https://github.com/liamelui/zomdroid-dependencies) repository  
+- Built from the [zomdroid-dependencies](https://github.com/liamelui/zomdroid-dependencies) repository
   (Mesa, LWJGL, Assimp, JNIWrapper, GL4ES, zomdroid-agent), or
 - Downloaded from official sources (FMOD, standard GNU/Linux libraries, JRE from PojavLauncherTeam, SQLite JDBC)
 
 phone
-  
+
 ## Supporting Development
 
 **Huge thanks to @Vannyk for supporting!**

@@ -78,6 +78,7 @@ public class GameInstanceManager {
 
     private void loadFromPreferences() {
         String json = this.sharedPreferences.getString(C.shprefs.keys.GAME_INSTANCES, null);
+        boolean migrated = false;
         if (json != null) {
             JsonArray rawArray = JsonParser.parseString(json).getAsJsonArray();
             for (JsonElement element : rawArray) {
@@ -90,9 +91,13 @@ public class GameInstanceManager {
                     if (isInstalled) instance.markInstallationFinished();
                 }
 
+                if (instance.migrateLegacyMetadata()) migrated = true;
+                if (instance.normalizeHomePath()) migrated = true;
+
                 gameInstances.add(instance);
             }
         }
+        if (migrated) saveToPreferences();
     }
 
     private void saveToPreferences() {
