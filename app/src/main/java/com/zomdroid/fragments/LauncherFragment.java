@@ -140,8 +140,22 @@ public class LauncherFragment extends Fragment {
             });
 
     private String pendingImportInstanceName;
-    private final ActivityResultLauncher<String> modZipLauncher =
-            registerForActivityResult(new ActivityResultContracts.GetContent(), uri -> {
+    // Opens the system file picker directly in the device's Download folder
+    // ("Mod əlavə et…" jumps there), and imports the chosen archive into the
+    // instance automatically.
+    private final ActivityResultLauncher<String[]> modZipLauncher =
+            registerForActivityResult(new ActivityResultContracts.OpenDocument() {
+                @NonNull
+                @Override
+                public Intent createIntent(@NonNull Context context, @NonNull String[] input) {
+                    Intent intent = super.createIntent(context, input);
+                    Uri downloadsUri = DocumentsContract.buildDocumentUri(
+                            "com.android.externalstorage.documents", "primary:Download");
+                    intent.putExtra(DocumentsContract.EXTRA_INITIAL_URI, downloadsUri);
+                    intent.addCategory(Intent.CATEGORY_OPENABLE);
+                    return intent;
+                }
+            }, uri -> {
                 if (uri == null || pendingImportInstanceName == null) return;
                 Intent intent = new Intent(requireContext(), InstallerService.class);
                 intent.putExtra(InstallerService.EXTRA_COMMAND, InstallerService.Task.IMPORT_MOD_ZIP.ordinal());
@@ -189,7 +203,7 @@ public class LauncherFragment extends Fragment {
                     statusTv.setText(R.string.game_instance_status_broken);
                 } else {
                     StringBuilder status = new StringBuilder(gameInstance.isBuild42() ? "Build 42" : "Build 41");
-                    if (ModPack.isZombieBuddyInstalled(gameInstance)) {
+                    if (gameInstance.isBuild42() && ModPack.isZombieBuddyInstalled(gameInstance)) {
                         status.append(" • ZombieBuddy");
                     }
                     status.append(" • ").append(getString(R.string.game_instance_status_ready));
@@ -259,7 +273,14 @@ public class LauncherFragment extends Fragment {
                                 showInstallModsDialog(gameInstance);
                             } else if (itemId == R.id.action_game_instance_import_mod) {
                                 pendingImportInstanceName = gameInstance.getName();
-                                modZipLauncher.launch("application/zip");
+                                // Multiple MIME types keep .zip files selectable
+                                // even when the browser saved them as octet-stream.
+                                // The picker opens at Download via EXTRA_INITIAL_URI.
+                                modZipLauncher.launch(new String[]{
+                                        "application/zip",
+                                        "application/x-zip-compressed",
+                                        "application/octet-stream"
+                                });
                             } else if (itemId == R.id.action_game_instance_manage_storage) {
                                 Uri folderUri = DocumentsContract.buildDocumentUri(C.STORAGE_PROVIDER_AUTHORITY, gameInstance.getHomePath());
                                 Intent intent = new Intent();
@@ -408,6 +429,13 @@ public class LauncherFragment extends Fragment {
         int padding = (int) (20 * requireContext().getResources().getDisplayMetrics().density);
         container.setPadding(padding, padding / 2, padding, 0);
         boolean anyRow = false;
+        if (!gameInstance.isBuild42()) {
+            TextView noteTv = new TextView(requireContext());
+            noteTv.setText(R.string.mods_require_b42);
+            int notePad = (int) (8 * requireContext().getResources().getDisplayMetrics().density);
+            noteTv.setPadding(0, 0, 0, notePad);
+            container.addView(noteTv);
+        }
 
         File zbJar = new File(gameInstance.getZombieBuddyJarPath());
         File zbDisabled = new File(gameInstance.getZombieBuddyJarPath() + ".disabled");
@@ -683,6 +711,14 @@ public class LauncherFragment extends Fragment {
     }
 
     private void showInstallModsDialog(GameInstance gameInstance) {
+        if (!gameInstance.isBuild42()) {
+            new MaterialAlertDialogBuilder(requireContext())
+                    .setTitle(R.string.game_instance_install_mods)
+                    .setMessage(R.string.mods_require_b42)
+                    .setPositiveButton(R.string.dialog_button_ok, null)
+                    .show();
+            return;
+        }
         LinearLayout container = new LinearLayout(requireContext());
         container.setOrientation(LinearLayout.VERTICAL);
         int padding = (int) (20 * requireContext().getResources().getDisplayMetrics().density);

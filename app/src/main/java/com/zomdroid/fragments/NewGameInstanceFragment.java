@@ -18,6 +18,7 @@ import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.inputmethod.EditorInfo;
+import android.widget.AdapterView;
 import android.widget.ArrayAdapter;
 import android.widget.Toast;
 
@@ -153,6 +154,16 @@ public class NewGameInstanceFragment extends Fragment {
 
         binding.newGameInstancePresetS.setAdapter(new ArrayAdapter<>(requireContext(),
                 android.R.layout.simple_spinner_dropdown_item, PresetManager.getPresets()));
+        binding.newGameInstancePresetS.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
+            @Override
+            public void onItemSelected(AdapterView<?> parent, View selectedView, int position, long id) {
+                updateModsSectionForPreset((InstallationPreset) parent.getItemAtPosition(position));
+            }
+
+            @Override
+            public void onNothingSelected(AdapterView<?> parent) {
+            }
+        });
 
         binding.newGameInstanceFilesHelpIb.setOnClickListener(v -> {
             Navigation.findNavController(v).navigate(R.id.guide_fragment);
@@ -193,16 +204,20 @@ public class NewGameInstanceFragment extends Fragment {
             return false;
         }
 
+        InstallationPreset preset = (InstallationPreset) binding.newGameInstancePresetS.getSelectedItem();
+        boolean isBuild41 = preset != null && preset.name.contains("41");
         int modsMask = 0;
-        if (binding.newGameInstanceModZbCb.isChecked()) modsMask |= ModPack.MOD_ZOMBIE_BUDDY;
-        if (binding.newGameInstanceModFpsCb.isChecked()) modsMask |= ModPack.MOD_BETTER_FPS;
-        if (binding.newGameInstanceModViewpointCb.isChecked()) {
-            Toast.makeText(requireContext(), R.string.mod_viewpoint_not_included, Toast.LENGTH_LONG).show();
+        if (!isBuild41) {
+            if (binding.newGameInstanceModZbCb.isChecked()) modsMask |= ModPack.MOD_ZOMBIE_BUDDY;
+            if (binding.newGameInstanceModFpsCb.isChecked()) modsMask |= ModPack.MOD_BETTER_FPS;
+            if (binding.newGameInstanceModViewpointCb.isChecked()) {
+                Toast.makeText(requireContext(), R.string.mod_viewpoint_not_included, Toast.LENGTH_LONG).show();
+            }
         }
 
         GameInstance gameInstance;
         try {
-            gameInstance = new GameInstance(name, (InstallationPreset) binding.newGameInstancePresetS.getSelectedItem());
+            gameInstance = new GameInstance(name, preset);
         } catch (FileSystemException e) {
             throw new RuntimeException(e);
         }
@@ -225,6 +240,24 @@ public class NewGameInstanceFragment extends Fragment {
         requireContext().startForegroundService(installerIntent);
 
         return true;
+    }
+
+    private void updateModsSectionForPreset(InstallationPreset preset) {
+        boolean isBuild41 = preset != null && preset.name.contains("41");
+        if (isBuild41) {
+            binding.newGameInstanceModZbCb.setChecked(false);
+            binding.newGameInstanceModFpsCb.setChecked(false);
+            binding.newGameInstanceModViewpointCb.setChecked(false);
+            binding.newGameInstanceModsHintTv.setText(R.string.mods_require_b42);
+        } else {
+            binding.newGameInstanceModZbCb.setChecked(true);
+            binding.newGameInstanceModFpsCb.setChecked(true);
+            binding.newGameInstanceModViewpointCb.setChecked(false);
+            binding.newGameInstanceModsHintTv.setText(R.string.mods_section_hint);
+        }
+        binding.newGameInstanceModZbCb.setEnabled(!isBuild41);
+        binding.newGameInstanceModFpsCb.setEnabled(!isBuild41);
+        binding.newGameInstanceModViewpointCb.setEnabled(!isBuild41);
     }
 
     private static boolean isHttpUrl(String value) {

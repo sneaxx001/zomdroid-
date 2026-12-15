@@ -72,6 +72,7 @@
 
     <string name="mods_section_title">Modlar</string>
     <string name="mods_section_hint">Modlar oyun fayllarından dərhal sonra quraşdırılır. Sonradan da nümunə menyusundan əlavə və ya idxal edə bilərsiniz.</string>
+    <string name="mods_require_b42">Java modlar (ZombieBuddy, ZBBetterFPS) yalnız Build 42-də işləyir. Build 41-də modlar dəstəklənmir.</string>
     <string name="mod_zombiebuddy_title">ZombieBuddy</string>
     <string name="mod_zombiebuddy_desc">Java modları üçün əsas çərçivə. Rəsmi GitHub release-dən yüklənir və Java agenti kimi yüklənir (Linux üsulu).</string>
     <string name="mod_betterfps_title">ZBBetterFPS (Better FPS)</string>
@@ -90,7 +91,7 @@
     <string name="dialog_title_mod_imported">Mod uğurla idxal olundu</string>
     <string name="dialog_title_failed_to_import_mod">Mod idxalı uğursuz oldu</string>
     <string name="game_instance_install_mods">Modları quraşdır…</string>
-    <string name="game_instance_import_mod">Mod idxal et (.zip)…</string>
+    <string name="game_instance_import_mod">Mod əlavə et…</string>
     <string name="mods_dialog_title">Modları quraşdır</string>
     <string name="mod_import_no_mod_found">Bu .zip-də mod.info tapılmadı — bu, Project Zomboid mod arxivi deyil?</string>
 

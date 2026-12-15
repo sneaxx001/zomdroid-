@@ -180,6 +180,7 @@
             android:textAppearance="?attr/textAppearanceTitleSmall"/>
 
         <TextView
+            android:id="@+id/new_game_instance_mods_hint_tv"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="4dp"

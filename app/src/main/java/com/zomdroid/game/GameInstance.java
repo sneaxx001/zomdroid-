@@ -165,7 +165,7 @@ public class GameInstance {
         // ZBBetterFPS / Project Viewpoint are then picked up by ZombieBuddy
         // itself from the mods folder.
         File zombieBuddyJar = new File(getZombieBuddyJarPath());
-        if (zombieBuddyJar.exists()) {
+        if (isBuild42() && zombieBuddyJar.exists()) {
             jvmArgsList.add("-javaagent:" + zombieBuddyJar.getAbsolutePath());
         }
 

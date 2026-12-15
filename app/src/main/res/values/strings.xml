@@ -172,6 +172,7 @@
 
     <string name="mods_section_title">Mods</string>
     <string name="mods_section_hint">Mods are installed right after the game files. You can also add or import them later from the instance menu.</string>
+    <string name="mods_require_b42">Java mods (ZombieBuddy, ZBBetterFPS) only work on Build 42. Mods are not supported on Build 41.</string>
     <string name="mod_zombiebuddy_title">ZombieBuddy</string>
     <string name="mod_zombiebuddy_desc">Base framework for Java mods. Downloaded from the official GitHub release and loaded as a Java agent (Linux method).</string>
     <string name="mod_betterfps_title">ZBBetterFPS (Better FPS)</string>
@@ -190,7 +191,7 @@
     <string name="dialog_title_mod_imported">Mod successfully imported</string>
     <string name="dialog_title_failed_to_import_mod">Failed to import mod</string>
     <string name="game_instance_install_mods">Install mods…</string>
-    <string name="game_instance_import_mod">Import mod (.zip)…</string>
+    <string name="game_instance_import_mod">Add mod…</string>
     <string name="mods_dialog_title">Install mods</string>
     <string name="mod_import_no_mod_found">No mod.info found in this .zip — is it a Project Zomboid mod archive?</string>
 

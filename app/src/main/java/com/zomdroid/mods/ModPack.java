@@ -46,6 +46,7 @@ public final class ModPack {
     public static final int MOD_VIEWPOINT = 4;
 
     public static final String NO_MOD_INFO_MARKER = "NO_MOD_INFO";
+    public static final String MODS_REQUIRE_B42_MARKER = "MODS_REQUIRE_B42";
 
     private static final String ZOMBIE_BUDDY_JAR_URL =
             "https://github.com/zed-0xff/ZombieBuddy/releases/download/v2.3.4/ZombieBuddy.jar";
@@ -67,6 +68,14 @@ public final class ModPack {
     public static void install(GameInstance gameInstance, int modsMask,
                                TaskProgressListener listener) throws IOException {
         if (modsMask == 0) return;
+        // ZombieBuddy (current releases target the Java 25 / Build 42
+        // runtime) and ZBBetterFPS do not work on Build 41: loading the
+        // agent there fails during mod loading. Refuse instead of
+        // silently installing a broken mod stack.
+        if (!gameInstance.isBuild42()
+                && (modsMask & (MOD_ZOMBIE_BUDDY | MOD_BETTER_FPS)) != 0) {
+            throw new IOException(MODS_REQUIRE_B42_MARKER);
+        }
         // ZBBetterFPS cannot work without the ZombieBuddy agent.
         if ((modsMask & MOD_BETTER_FPS) != 0) modsMask |= MOD_ZOMBIE_BUDDY;
 

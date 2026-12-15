@@ -155,7 +155,10 @@ public class InstallerService extends Service implements TaskProgressListener {
             return null;
         } catch (Exception e) {
             Log.e(LOG_TAG, "Mod install failed", e);
-            return getString(R.string.dialog_title_failed_to_install_mods) + ": " + e;
+            String detail = ModPack.MODS_REQUIRE_B42_MARKER.equals(e.getMessage())
+                    ? getString(R.string.mods_require_b42)
+                    : e.toString();
+            return getString(R.string.dialog_title_failed_to_install_mods) + ": " + detail;
         }
     }
 
@@ -232,7 +235,10 @@ public class InstallerService extends Service implements TaskProgressListener {
             try {
                 ModPack.install(gameInstance, modsMask, this);
             } catch (Exception e) {
-                finishWithError(getString(R.string.dialog_title_failed_to_install_mods), e.toString());
+                String message = ModPack.MODS_REQUIRE_B42_MARKER.equals(e.getMessage())
+                        ? getString(R.string.mods_require_b42)
+                        : e.toString();
+                finishWithError(getString(R.string.dialog_title_failed_to_install_mods), message);
                 return;
             }
 
