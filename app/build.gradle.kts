@@ -41,8 +41,8 @@ android {
         applicationId = "com.zomdroid.minus"
         minSdk = 30
         targetSdk = 35
-        versionCode = 16
-        versionName = "1.13.1"
+        versionCode = 17
+        versionName = "1.13.2"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 

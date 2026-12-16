@@ -95,13 +95,27 @@ public final class InstanceDefaults {
             gameInstance.setHeapOverride(heapArgs(heapGb));
         } else {
             gameInstance.setRendererOverride(LauncherPreferences.Renderer.GL4ES.name());
-            int heapGb = PerformanceProfile.heapGbFor(ramBytes, PerformanceProfile.PERFORMANCE);
-            gameInstance.setHeapOverride(heapArgs(heapGb));
+            // Build 41 is light enough for a capped heap; a huge -Xmx from the
+            // performance profile can starve GL4ES textures and trigger LMK.
+            gameInstance.setHeapOverride(build41HeapArgsForRam(ramBytes));
         }
     }
 
     private static String heapArgs(int heapGb) {
         return "-Xms" + Math.max(1, heapGb / 2) + "g -Xmx" + heapGb + "g";
+    }
+
+    /** Safe heap for Build 41 (leaves memory for GL4ES and the texture packs). */
+    public static String build41HeapArgs(Context context) {
+        long ramBytes = context == null ? 8L * 1024 * 1024 * 1024
+                : PerformanceProfile.totalRamBytes(context);
+        return build41HeapArgsForRam(ramBytes);
+    }
+
+    public static String build41HeapArgsForRam(long ramBytes) {
+        double ramGb = ramBytes / (1024d * 1024d * 1024d);
+        String xmx = ramGb <= 4.5 ? "1536m" : "2048m";
+        return "-Xms512m -Xmx" + xmx;
     }
 
     // Mobile-friendly client options (Zomboid/options.ini, camelCase keys).
@@ -114,14 +128,31 @@ public final class InstanceDefaults {
             {"textureCompression", "true"},
     };
 
+    // Build 41 only: keep texture memory low enough for GL4ES on phones. In
+    // particular texture2x=false avoids the oversized Overlays2x/texture packs
+    // that can end in a black screen and a low-memory kill during startup.
+    private static final String[][] OPTIONS_SEED_BUILD41 = {
+            {"textureCompression", "true"},
+            {"texture2x", "false"},
+            {"maxVehicleTextureSize", "1"},
+            {"simpleClothingTextures", "2"},
+            {"simpleWeaponTextures", "true"},
+            {"lightFPS", "10"},
+            {"bloodDecals", "30"},
+            {"corpseShadows", "false"},
+    };
+
     public static void seedOptionsIni(GameInstance gameInstance) {
         try {
             File dir = new File(gameInstance.getHomePath() + "/Zomboid");
             if (!dir.exists() && !dir.mkdirs()) return;
             File ini = new File(dir, "options.ini");
 
+            boolean build41 = !gameInstance.isBuild42();
             Map<String, String> seed = new LinkedHashMap<>();
-            for (String[] entry : OPTIONS_SEED) seed.put(entry[0], entry[1]);
+            for (String[] entry : (build41 ? OPTIONS_SEED_BUILD41 : OPTIONS_SEED)) {
+                seed.put(entry[0], entry[1]);
+            }
 
             StringBuilder out = new StringBuilder();
             if (ini.exists()) {
@@ -133,6 +164,13 @@ public final class InstanceDefaults {
                         out.append(key).append("=").append(seed.remove(key)).append("\n");
                     } else {
                         out.append(line).append("\n");
+                    }
+                }
+                if (build41) {
+                    // Append any missing Build 41 memory settings; the game ignores
+                    // unknown keys and defaults absent ones to unsafe values.
+                    for (Map.Entry<String, String> e : seed.entrySet()) {
+                        out.append(e.getKey()).append("=").append(e.getValue()).append("\n");
                     }
                 }
             } else {

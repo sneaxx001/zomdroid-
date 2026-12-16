@@ -1,5 +1,6 @@
 package com.zomdroid;
 
+import android.content.Context;
 import android.system.ErrnoException;
 import android.system.Os;
 import android.util.Log;
@@ -52,6 +53,11 @@ public class GameLauncher {
             default:
                 Os.setenv("ZOMDROID_GLES_MAJOR", "2", false);
                 Os.setenv("ZOMDROID_GLES_MINOR", "1", false);
+                if (!gameInstance.isBuild42()) {
+                    // GL4ES honours LIBGL_SHRINK; mode 7 shrinks only textures
+                    // above 512px and keeps Build 41 startup within phone memory.
+                    Os.setenv("LIBGL_SHRINK", "7", false);
+                }
                 break;
         }
 
@@ -101,6 +107,18 @@ public class GameLauncher {
         String heapOverride = gameInstance.getHeapOverride();
         if (heapOverride != null && !heapOverride.isEmpty()) {
             for (String arg : heapOverride.split(" ")) {
+                arg = arg.trim();
+                if (!arg.isEmpty()) jvmArgs.add(arg);
+            }
+        }
+        if (!gameInstance.isBuild42()) {
+            // Build 41: enforce a phone-safe heap even for instances created by
+            // older launcher versions (which could carry -Xmx4g/-Xmx5g) or
+            // global profile args. GL4ES needs the rest of the process memory.
+            jvmArgs.removeIf(arg -> arg.startsWith("-Xms") || arg.startsWith("-Xmx"));
+            Context ctx = ZomdroidApplication.getCurrentActivity();
+            String safeHeap = InstanceDefaults.build41HeapArgs(ctx);
+            for (String arg : safeHeap.split(" ")) {
                 arg = arg.trim();
                 if (!arg.isEmpty()) jvmArgs.add(arg);
             }
