@@ -47,6 +47,34 @@ public final class InstanceDefaults {
         return prefs.getVulkanDriver();
     }
 
+    public static float effectiveRenderScale(GameInstance gameInstance,
+                                             LauncherPreferences prefs) {
+        if (gameInstance != null && gameInstance.getRenderScaleOverride() != null) {
+            return Math.max(0.25f, Math.min(1.f, gameInstance.getRenderScaleOverride()));
+        }
+        return prefs.getRenderScale();
+    }
+
+    public static LauncherPreferences.AudioAPI effectiveAudioAPI(
+            GameInstance gameInstance, LauncherPreferences prefs) {
+        if (gameInstance != null && gameInstance.getAudioApiOverride() != null
+                && !gameInstance.getAudioApiOverride().isEmpty()) {
+            try {
+                return LauncherPreferences.AudioAPI.valueOf(gameInstance.getAudioApiOverride());
+            } catch (IllegalArgumentException ignored) {
+            }
+        }
+        return prefs.getAudioAPI();
+    }
+
+    public static boolean effectiveShowPerfOverlay(GameInstance gameInstance,
+                                                   LauncherPreferences prefs) {
+        if (gameInstance != null && gameInstance.getPerfOverlayOverride() != null) {
+            return gameInstance.getPerfOverlayOverride();
+        }
+        return prefs.isShowPerfOverlay();
+    }
+
     /**
      * Picks sensible renderer/driver/heap defaults for a freshly created
      * instance based on its build and this device:

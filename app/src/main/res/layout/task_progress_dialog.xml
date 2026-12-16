@@ -40,6 +40,16 @@
 
     <com.google.android.material.button.MaterialButton
         style="?attr/materialButtonOutlinedStyle"
+        android:id="@+id/progress_dialog_cancel_mb"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="@string/dialog_button_cancel"
+        app:layout_constraintTop_toBottomOf="@id/progress_dialog_progress_lpi"
+        app:layout_constraintStart_toStartOf="parent"
+        android:layout_marginTop="16dp"/>
+
+    <com.google.android.material.button.MaterialButton
+        style="?attr/materialButtonOutlinedStyle"
         android:id="@+id/progress_dialog_ok_mb"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"

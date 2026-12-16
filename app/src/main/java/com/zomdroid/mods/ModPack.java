@@ -275,6 +275,16 @@ public final class ModPack {
         return values.isEmpty() ? null : values.get(0);
     }
 
+    /** Public reader for mod info fields (id, name, require, workshopid, ...). */
+    public static String readModInfoValue(File modInfo, String key) {
+        return parseModInfoValue(modInfo, key);
+    }
+
+    /** Public reader for repeated keys such as {@code require}. */
+    public static List<String> readModInfoValues(File modInfo, String key) {
+        return parseMultiModInfoValues(modInfo, key);
+    }
+
     private static List<String> parseMultiModInfoValues(File modInfo, String key) {
         List<String> values = new ArrayList<>();
         try (BufferedReader reader = new BufferedReader(new InputStreamReader(

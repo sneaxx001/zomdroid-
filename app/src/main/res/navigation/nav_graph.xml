@@ -22,6 +22,9 @@
         <action
             android:id="@id/action_open_controller_config_fragment"
             app:destination="@id/controller_config_fragment"/>
+        <action
+            android:id="@+id/action_open_instance_settings_fragment"
+            app:destination="@id/instance_settings_fragment"/>
     </fragment>
 
     <fragment
@@ -55,6 +58,16 @@
         android:name="com.zomdroid.fragments.ControllerConfigFragment"
         android:label="@string/fragment_label_controller_config"
         tools:layout="@layout/fragment_controller_config">
+    </fragment>
+
+    <fragment
+        android:id="@+id/instance_settings_fragment"
+        android:name="com.zomdroid.fragments.InstanceSettingsFragment"
+        android:label="@string/fragment_label_instance_settings"
+        tools:layout="@layout/fragment_instance_settings">
+        <argument
+            android:name="instanceName"
+            app:argType="string" />
     </fragment>
 
 </navigation>

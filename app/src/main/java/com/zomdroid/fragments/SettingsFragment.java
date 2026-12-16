@@ -207,6 +207,12 @@ public class SettingsFragment extends Fragment {
         binding.settingsDebugSwitch.setOnCheckedChangeListener((v, isChecked) ->
                 LauncherPreferences.requireSingleton().setDebug(isChecked));
 
+        // Wi-Fi / unmetered downloads only
+        binding.settingsWifiOnlySwitch.setChecked(
+                LauncherPreferences.requireSingleton().isWifiOnlyDownloads());
+        binding.settingsWifiOnlySwitch.setOnCheckedChangeListener((v, isChecked) ->
+                LauncherPreferences.requireSingleton().setWifiOnlyDownloads(isChecked));
+
         // Performance profile
         LauncherPreferences prefs = LauncherPreferences.requireSingleton();
         long totalRam = PerformanceProfile.totalRamBytes(requireContext());

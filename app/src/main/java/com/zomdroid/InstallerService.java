@@ -73,9 +73,16 @@ public class InstallerService extends Service implements TaskProgressListener {
     private final Handler handler = new Handler(Looper.getMainLooper());
     private long lastProgressUpdateMs;
     private final MutableLiveData<TaskState> taskState = new MutableLiveData<>();
+    private volatile boolean cancelRequested = false;
+
+    /** Requests cooperative cancellation of the current download; the partial file is kept. */
+    public void cancelCurrentDownload() {
+        cancelRequested = true;
+    }
 
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
+        cancelRequested = false;
         NotificationChannel channel = new NotificationChannel(CHANNEL_ID, "GameInstallerServiceChannel", NotificationManager.IMPORTANCE_LOW);
 
         notificationManager = NotificationManagerCompat.from(this);
@@ -100,6 +107,10 @@ public class InstallerService extends Service implements TaskProgressListener {
             }
             case IMPORT_MOD_ZIP: {
                 doImportModZip(intent);
+                break;
+            }
+            case DOWNLOAD_MOD_URL: {
+                doDownloadModUrl(intent);
                 break;
             }
             case DELETE_GAME_INSTANCE: {
@@ -220,8 +231,10 @@ public class InstallerService extends Service implements TaskProgressListener {
         executorService.submit(() -> {
             File zipFile = new File(gameInstance.getHomePath() + "/downloads/game.zip");
             try {
+                ensureDownloadAllowed();
+                checkFreeSpaceForDownload(downloadUrl, zipFile);
                 onProgressUpdate(getString(R.string.install_downloading), -1, 0);
-                FileUtils.downloadToFile(downloadUrl, zipFile, this);
+                FileUtils.downloadToFile(downloadUrl, zipFile, this, () -> cancelRequested);
                 extractDownloadedArchive(zipFile, gameInstance);
                 // Free the space again; a failed download keeps its .part file
                 // inside the downloads folder so it can be resumed on retry.
@@ -237,7 +250,13 @@ public class InstallerService extends Service implements TaskProgressListener {
                 maybeDisableLibFor42(gameInstance);
                 maybePatchShaderUnitCombine(gameInstance);
             } catch (Exception e) {
-                finishWithError(getString(R.string.dialog_title_failed_to_create_instance), e.toString());
+                if (e instanceof IOException
+                        && FileUtils.CANCEL_MARKER.equals(e.getMessage())) {
+                    finishWithError(getString(R.string.dialog_title_downloading_instance),
+                            getString(R.string.download_paused_hint));
+                } else {
+                    finishWithError(getString(R.string.dialog_title_failed_to_create_instance), e.toString());
+                }
                 return;
             }
 
@@ -281,6 +300,53 @@ public class InstallerService extends Service implements TaskProgressListener {
             }
 
             finish(getString(R.string.dialog_title_mods_installed), null);
+        });
+    }
+
+    private void doDownloadModUrl(Intent intent) {
+        String taskTitle = getString(R.string.dialog_title_downloading_mod);
+        startForeground(NOTIFICATION_ID, buildNotification(taskTitle));
+        this.taskState.postValue(new TaskState(taskTitle, null, -1, 0, false, false));
+
+        String gameInstanceName = intent.getStringExtra(EXTRA_GAME_INSTANCE_NAME);
+        String modUrl = intent.getStringExtra(EXTRA_DOWNLOAD_URL);
+        GameInstance gameInstance = gameInstanceName == null ? null
+                : GameInstanceManager.requireSingleton().getInstanceByName(gameInstanceName);
+        if (gameInstance == null || modUrl == null || modUrl.isEmpty()) {
+            finishWithError(getString(R.string.dialog_title_failed_to_import_mod),
+                    "Game instance or mod URL intent extra is missing");
+            return;
+        }
+        executorService.submit(() -> {
+            File file = new File(gameInstance.getHomePath() + "/downloads/mod-link.zip");
+            try {
+                ensureDownloadAllowed();
+                checkFreeSpaceForDownload(modUrl, file);
+                onProgressUpdate(getString(R.string.install_downloading), -1, 0);
+                FileUtils.downloadToFile(modUrl, file, this, () -> cancelRequested);
+                onProgressUpdate(getString(R.string.dialog_title_importing_mod), -1, 0);
+                try (InputStream in = new FileInputStream(file)) {
+                    ModPack.importModZip(gameInstance, in, this);
+                }
+            } catch (IOException e) {
+                String message;
+                if (FileUtils.CANCEL_MARKER.equals(e.getMessage())) {
+                    message = getString(R.string.download_paused_hint);
+                } else if (ModPack.NO_MOD_INFO_MARKER.equals(e.getMessage())) {
+                    message = getString(R.string.mod_import_no_mod_found);
+                } else {
+                    message = e.toString();
+                }
+                finishWithError(getString(R.string.dialog_title_failed_to_import_mod), message);
+                return;
+            } catch (Exception e) {
+                finishWithError(getString(R.string.dialog_title_failed_to_import_mod), e.toString());
+                return;
+            } finally {
+                if (file.exists()) //noinspection ResultOfMethodCallIgnored
+                    file.delete();
+            }
+            finish(getString(R.string.dialog_title_mod_imported), null);
         });
     }
 
@@ -971,7 +1037,8 @@ public class InstallerService extends Service implements TaskProgressListener {
         INSTALL_DEPENDENCIES,
         DOWNLOAD_GAME_INSTANCE,
         INSTALL_MODS,
-        IMPORT_MOD_ZIP
+        IMPORT_MOD_ZIP,
+        DOWNLOAD_MOD_URL
     }
 
     public static class TaskState {

@@ -2,6 +2,11 @@
 <menu xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto">
     <item
+        android:id="@+id/action_game_instance_settings"
+        android:icon="@drawable/mt_icon_settings"
+        android:title="@string/game_instance_settings"
+        app:showAsAction="never"/>
+    <item
         android:id="@+id/action_game_instance_install_mods"
         android:icon="@drawable/mt_icon_stack"
         android:title="@string/game_instance_install_mods"
@@ -10,6 +15,11 @@
         android:id="@+id/action_game_instance_import_mod"
         android:icon="@drawable/mt_icon_folder_open"
         android:title="@string/game_instance_import_mod"
+        app:showAsAction="never"/>
+    <item
+        android:id="@+id/action_game_instance_import_mod_url"
+        android:icon="@drawable/mt_icon_add"
+        android:title="@string/game_instance_import_mod_url"
         app:showAsAction="never"/>
     <item
         android:id="@+id/action_game_instance_manage_mods"

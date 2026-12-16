@@ -19,6 +19,7 @@ import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
 import android.provider.DocumentsContract;
+import android.provider.Settings;
 import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.Menu;
@@ -30,6 +31,7 @@ import android.view.WindowInsets;
 import android.widget.ImageButton;
 import android.widget.LinearLayout;
 import android.widget.PopupMenu;
+import android.widget.ProgressBar;
 import android.widget.RadioButton;
 import android.widget.RadioGroup;
 import android.widget.TextView;
@@ -40,6 +42,7 @@ import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AlertDialog;
 import androidx.core.app.ActivityCompat;
+import androidx.core.content.FileProvider;
 import androidx.core.view.MenuHost;
 import androidx.core.view.MenuProvider;
 import androidx.fragment.app.Fragment;
@@ -65,7 +68,10 @@ import com.zomdroid.databinding.TaskProgressDialogBinding;
 import com.zomdroid.game.GameInstance;
 import com.zomdroid.game.GameInstanceManager;
 import com.zomdroid.mods.ModPack;
+import com.zomdroid.NetworkUtils;
 import com.zomdroid.perf.PerformanceProfile;
+import com.zomdroid.tools.InstanceBackup;
+import com.zomdroid.tools.ModsDialog;
 
 import org.json.JSONObject;
 
@@ -88,12 +94,14 @@ public class LauncherFragment extends Fragment {
     private BroadcastReceiver taskProgressReceiver;
     private AlertDialog taskProgressDialog;
     private boolean isInstallerServiceBound;
+    private InstallerService installerService;
+    private boolean launchInProgress;
 
     private final ServiceConnection installerServiceConnection = new ServiceConnection() {
         @Override
         public void onServiceConnected(ComponentName className, IBinder service) {
             InstallerService.LocalBinder binder = (InstallerService.LocalBinder) service;
-            InstallerService installerService = binder.getService();
+            installerService = binder.getService();
             isInstallerServiceBound = true;
 
             handleTaskState(installerService.getTaskState().getValue());
@@ -104,6 +112,7 @@ public class LauncherFragment extends Fragment {
         public void onServiceDisconnected(ComponentName arg0) {
             Log.e(LOG_TAG, "Connection to installer service has been lost");
             isInstallerServiceBound = false;
+            installerService = null;
             taskProgressDialog.dismiss();
         }
 
@@ -248,11 +257,9 @@ public class LauncherFragment extends Fragment {
                                 Toast.LENGTH_SHORT).show();
                         return;
                     }
-                    Intent intent = new Intent(requireContext(), GameActivity.class);
-                    intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
-                    intent.putExtra(GameActivity.EXTRA_GAME_INSTANCE_NAME, gameInstance.getName());
-                    startActivity(intent);
-                    requireActivity().finish();
+                    if (launchInProgress) return;
+                    launchInProgress = true;
+                    launchInstanceWithAutoBackup(gameInstance);
                 });
 
                 settingsIb.setOnClickListener(v -> {
@@ -263,8 +270,16 @@ public class LauncherFragment extends Fragment {
                         @Override
                         public boolean onMenuItemClick(MenuItem item) {
                             int itemId = item.getItemId();
-                            if (itemId == R.id.action_game_instance_manage_mods) {
-                                showManageModsDialog(gameInstance);
+                            if (itemId == R.id.action_game_instance_settings) {
+                                Bundle args = new Bundle();
+                                args.putString("instanceName", gameInstance.getName());
+                                Navigation.findNavController(v).navigate(
+                                        R.id.action_open_instance_settings_fragment, args);
+                            } else if (itemId == R.id.action_game_instance_manage_mods) {
+                                ModsDialog.show(LauncherFragment.this, gameInstance,
+                                        () -> adapter.notifyDataSetChanged());
+                            } else if (itemId == R.id.action_game_instance_import_mod_url) {
+                                ModsDialog.showAddFromLink(LauncherFragment.this, gameInstance);
                             } else if (itemId == R.id.action_game_instance_change_renderer) {
                                 showInstanceRendererDialog(gameInstance);
                             } else if (itemId == R.id.action_game_instance_storage_info) {
@@ -381,6 +396,9 @@ public class LauncherFragment extends Fragment {
         taskProgressDialogBinding.progressDialogOkMb.setOnClickListener(v -> {
             taskProgressDialog.dismiss();
             adapter.notifyDataSetChanged();
+        });
+        taskProgressDialogBinding.progressDialogCancelMb.setOnClickListener(v -> {
+            if (installerService != null) installerService.cancelCurrentDownload();
         });
 
         taskProgressReceiver = new BroadcastReceiver() {
@@ -674,11 +692,8 @@ public class LauncherFragment extends Fragment {
                 new MaterialAlertDialogBuilder(requireContext())
                         .setTitle(R.string.update_available_title)
                         .setMessage(getString(R.string.update_available_message, latestVersion, current))
-                        .setPositiveButton(R.string.update_open_release, (dialog, which) -> {
-                            Intent intent = new Intent(Intent.ACTION_VIEW,
-                                    Uri.parse("https://github.com/sneaxx001/zomdroid-/releases/tag/v" + latestVersion));
-                            startActivity(intent);
-                        })
+                        .setPositiveButton(R.string.update_now, (dialog, which) ->
+                                startUpdateDownload(latestVersion))
                         .setNegativeButton(R.string.dialog_button_close, (dialog, which) ->
                                 prefs.edit().putString(C.shprefs.keys.DISMISSED_UPDATE_VERSION,
                                         latestVersion).apply())
@@ -697,6 +712,156 @@ public class LauncherFragment extends Fragment {
             if (l != c) return l > c;
         }
         return false;
+    }
+
+    /**
+     * Runs the instance's automatic save backup off the UI thread, then starts the game.
+     * Failures never block launch.
+     */
+    private void launchInstanceWithAutoBackup(GameInstance gameInstance) {
+        Context appContext = requireContext().getApplicationContext();
+        boolean shouldBackup = gameInstance.isAutoBackupEnabled()
+                && InstanceBackup.hasAnyFile(InstanceBackup.savesDir(gameInstance));
+        if (shouldBackup) {
+            Toast.makeText(requireContext(), R.string.auto_backup_in_progress,
+                    Toast.LENGTH_SHORT).show();
+        }
+        Runnable startGame = () -> new Handler(Looper.getMainLooper()).post(() -> {
+            if (!isAdded()) {
+                launchInProgress = false;
+                return;
+            }
+            Intent intent = new Intent(appContext, GameActivity.class);
+            intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+            intent.putExtra(GameActivity.EXTRA_GAME_INSTANCE_NAME, gameInstance.getName());
+            appContext.startActivity(intent);
+            requireActivity().finish();
+        });
+        if (!shouldBackup) {
+            startGame.run();
+            return;
+        }
+        new Thread(() -> {
+            try {
+                InstanceBackup.autoBackup(gameInstance);
+            } catch (Exception e) {
+                Log.w(LOG_TAG, "Automatic save backup failed; launching anyway", e);
+            }
+            startGame.run();
+        }, "auto-save-backup").start();
+    }
+
+    /** Downloads the release APK in-app and hands it to the system package installer. */
+    private void startUpdateDownload(String version) {
+        if (!isAdded()) return;
+        if (NetworkUtils.isWifiOnlyEnabled() && !NetworkUtils.isUnmetered(requireContext())) {
+            new MaterialAlertDialogBuilder(requireContext())
+                    .setTitle(R.string.update_available_title)
+                    .setMessage(R.string.wifi_only_blocked)
+                    .setPositiveButton(R.string.dialog_button_ok, null)
+                    .show();
+            return;
+        }
+        File updatesDir = new File(requireContext().getCacheDir(), "updates");
+        File apkFile = new File(updatesDir, "zomdroid-release-" + version + ".apk");
+        File partFile = new File(apkFile.getAbsolutePath() + ".part");
+        if (apkFile.isFile() && apkFile.length() > 0 && !partFile.exists()) {
+            installUpdateApk(apkFile);
+            return;
+        }
+        Context appContext = requireContext().getApplicationContext();
+        LinearLayout container = new LinearLayout(requireContext());
+        container.setOrientation(LinearLayout.VERTICAL);
+        int padding = (int) (20 * getResources().getDisplayMetrics().density);
+        container.setPadding(padding, padding / 2, padding, 0);
+        TextView statusTv = new TextView(requireContext());
+        statusTv.setText(R.string.update_downloading);
+        ProgressBar progressBar = new ProgressBar(requireContext(), null,
+                android.R.attr.progressBarStyleHorizontal);
+        progressBar.setMax(100);
+        progressBar.setIndeterminate(true);
+        LinearLayout.LayoutParams progressParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        progressParams.topMargin = padding / 2;
+        container.addView(statusTv);
+        container.addView(progressBar, progressParams);
+
+        AlertDialog dialog = new MaterialAlertDialogBuilder(requireContext())
+                .setTitle(R.string.update_downloading_title)
+                .setView(container)
+                .setCancelable(false)
+                .create();
+        dialog.show();
+
+        String url = "https://github.com/sneaxx001/zomdroid-/releases/download/v" + version
+                + "/zomdroid-release-" + version + ".apk";
+        new Thread(() -> {
+            try {
+                FileUtils.downloadToFile(url, apkFile, (message, progress, progressMax) -> {
+                    String label = progress < 0
+                            ? appContext.getString(R.string.update_downloading)
+                            : appContext.getString(R.string.update_downloading_progress, progress);
+                    new Handler(Looper.getMainLooper()).post(() -> {
+                        if (!dialog.isShowing()) return;
+                        if (progress < 0) {
+                            progressBar.setIndeterminate(true);
+                        } else {
+                            progressBar.setIndeterminate(false);
+                            progressBar.setProgress(progress);
+                        }
+                        statusTv.setText(label);
+                    });
+                });
+                new Handler(Looper.getMainLooper()).post(() -> {
+                    if (dialog.isShowing()) dialog.dismiss();
+                    if (isAdded()) installUpdateApk(apkFile);
+                });
+            } catch (Exception e) {
+                Log.e(LOG_TAG, "Update download failed", e);
+                new Handler(Looper.getMainLooper()).post(() -> {
+                    if (dialog.isShowing()) dialog.dismiss();
+                    if (!isAdded()) return;
+                    new MaterialAlertDialogBuilder(requireContext())
+                            .setTitle(R.string.update_available_title)
+                            .setMessage(getString(R.string.update_download_failed, e.toString()))
+                            .setPositiveButton(R.string.dialog_button_ok, null)
+                            .show();
+                });
+            }
+        }, "update-download").start();
+    }
+
+    private void installUpdateApk(File apkFile) {
+        if (!isAdded()) return;
+        if (!requireContext().getPackageManager().canRequestPackageInstalls()) {
+            new MaterialAlertDialogBuilder(requireContext())
+                    .setTitle(R.string.update_install_permission_title)
+                    .setMessage(R.string.update_install_permission_message)
+                    .setPositiveButton(R.string.update_open_settings, (dialog, which) -> {
+                        try {
+                            Intent intent = new Intent(
+                                    Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                                    Uri.parse("package:" + requireContext().getPackageName()));
+                            startActivity(intent);
+                        } catch (Exception ignored) {
+                        }
+                    })
+                    .setNegativeButton(R.string.dialog_button_cancel, null)
+                    .show();
+            return;
+        }
+        try {
+            Uri apkUri = FileProvider.getUriForFile(requireContext(),
+                    requireContext().getPackageName() + ".fileprovider", apkFile);
+            Intent intent = new Intent(Intent.ACTION_VIEW);
+            intent.setDataAndType(apkUri, "application/vnd.android.package-archive");
+            intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+            startActivity(intent);
+        } catch (Exception e) {
+            Toast.makeText(requireContext(),
+                    getString(R.string.update_install_failed, e.toString()),
+                    Toast.LENGTH_LONG).show();
+        }
     }
 
     private static int[] parseVersionParts(String version) {
@@ -817,6 +982,7 @@ public class LauncherFragment extends Fragment {
         }
 
         taskProgressDialogBinding.progressDialogOkMb.setVisibility(View.GONE);
+        taskProgressDialogBinding.progressDialogCancelMb.setVisibility(View.VISIBLE);
 
         taskProgressDialog.show();
     }
@@ -839,6 +1005,7 @@ public class LauncherFragment extends Fragment {
         taskProgressDialogBinding.progressDialogProgressLpi.setVisibility(View.GONE);
 
         taskProgressDialogBinding.progressDialogOkMb.setVisibility(View.VISIBLE);
+        taskProgressDialogBinding.progressDialogCancelMb.setVisibility(View.GONE);
 
         taskProgressDialog.show();
     }
@@ -867,6 +1034,7 @@ public class LauncherFragment extends Fragment {
         if (this.isInstallerServiceBound) {
             requireContext().unbindService(this.installerServiceConnection);
             isInstallerServiceBound = false;
+            installerService = null;
         }
     }
 

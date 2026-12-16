@@ -22,34 +22,7 @@ public class GameLauncher {
         LauncherPreferences.VulkanDriver vulkanDriver =
                 InstanceDefaults.effectiveVulkanDriver(gameInstance, prefs);
 
-        InstanceDefaults.seedOptionsIni(gameInstance);
-
-        // Build 42 runtime class fixes. Instance creation already applies most of
-        // these; running them at launch too covers instances upgraded from older
-        // launcher versions and patches refreshed after an in-place game update.
-        com.zomdroid.patch.ShaderUnitPatchApplier.applyIfNeeded(gameInstance);
-        com.zomdroid.patch.FmodLoadPatchApplier.applyIfNeeded(gameInstance);
-        com.zomdroid.patch.BinkVideoPatchApplier.applyIfNeeded(gameInstance);
-        com.zomdroid.patch.LightingTransmissionPatchApplier.restoreOriginalIfStubbed(gameInstance);
-        com.zomdroid.patch.ZNetStatisticsPatchApplier.applyIfNeeded(gameInstance);
-        com.zomdroid.patch.MainScreenStatePatchApplier.applyIfNeeded(gameInstance);
-        com.zomdroid.patch.ControllerTileCursorFix.applyIfNeeded(gameInstance);
-        com.zomdroid.patch.CoreFromGameJar.apply(gameInstance);
-        com.zomdroid.patch.NativeLibraryWorkarounds.disableIncompleteNativeLibraries(gameInstance);
-        com.zomdroid.patch.PathfindingWorkaround.forceJavaPathfinderFor4212Plus(gameInstance);
-        com.zomdroid.patch.LowercasePathAliases.repair(gameInstance);
-        retireBundledJassimp();
-        try { Os.unsetenv("ZOMDROID_JASSIMP64_OVERRIDE"); } catch (Throwable ignored) {}
-        // A 42.12+ instance that a previous build disabled stays disabled until repaired -
-        // the game would silently keep running the emulated importer forever otherwise.
-        File disabledTisJassimp = new File(gameInstance.getGamePath(),
-                "android/arm64-v8a/libjassimp64.so.disabled");
-        if (disabledTisJassimp.isFile()) {
-            File activeTisJassimp = new File(disabledTisJassimp.getParentFile(), "libjassimp64.so");
-            if (!activeTisJassimp.exists() && disabledTisJassimp.renameTo(activeTisJassimp)) {
-                Log.i(LOG_TAG, "Re-enabled the game's ARM64 libjassimp64.so");
-            }
-        }
+        prepareInstance(gameInstance);
 
         Os.setenv("LIBGL_MIPMAP", "1", false);
 
@@ -82,7 +55,8 @@ public class GameLauncher {
                 break;
         }
 
-        Os.setenv("ZOMDROID_AUDIO_API", prefs.getAudioAPI().name(), false);
+        Os.setenv("ZOMDROID_AUDIO_API",
+                InstanceDefaults.effectiveAudioAPI(gameInstance, prefs).name(), false);
 
         if (prefs.isDebug()) {
             Os.setenv("BOX64_LOG", "3", true);
@@ -150,6 +124,42 @@ public class GameLauncher {
                 + jreFolder + "/lib:" + jreFolder + "/lib/server:" + gameInstance.getJavaLibraryPath();
         GameLauncher.startGame(gameInstance.getGamePath(), ldLibraryPath, jvmArgs.toArray(new String[0]),
                 gameInstance.getMainClassName(), args.toArray(new String[0]));
+    }
+
+    /**
+     * Applies options seeding and runtime class/library repairs that an instance needs
+     * before the game can start. Safe to run repeatedly; shared by launch and the
+     * in-app "Repair" action so a broken/upgraded instance can be healed in place.
+     */
+    public static void prepareInstance(GameInstance gameInstance) {
+        InstanceDefaults.seedOptionsIni(gameInstance);
+
+        // Build 42 runtime class fixes. Instance creation already applies most of
+        // these; running them at launch too covers instances upgraded from older
+        // launcher versions and patches refreshed after an in-place game update.
+        com.zomdroid.patch.ShaderUnitPatchApplier.applyIfNeeded(gameInstance);
+        com.zomdroid.patch.FmodLoadPatchApplier.applyIfNeeded(gameInstance);
+        com.zomdroid.patch.BinkVideoPatchApplier.applyIfNeeded(gameInstance);
+        com.zomdroid.patch.LightingTransmissionPatchApplier.restoreOriginalIfStubbed(gameInstance);
+        com.zomdroid.patch.ZNetStatisticsPatchApplier.applyIfNeeded(gameInstance);
+        com.zomdroid.patch.MainScreenStatePatchApplier.applyIfNeeded(gameInstance);
+        com.zomdroid.patch.ControllerTileCursorFix.applyIfNeeded(gameInstance);
+        com.zomdroid.patch.CoreFromGameJar.apply(gameInstance);
+        com.zomdroid.patch.NativeLibraryWorkarounds.disableIncompleteNativeLibraries(gameInstance);
+        com.zomdroid.patch.PathfindingWorkaround.forceJavaPathfinderFor4212Plus(gameInstance);
+        com.zomdroid.patch.LowercasePathAliases.repair(gameInstance);
+        retireBundledJassimp();
+        try { Os.unsetenv("ZOMDROID_JASSIMP64_OVERRIDE"); } catch (Throwable ignored) {}
+        // A 42.12+ instance that a previous build disabled stays disabled until repaired -
+        // the game would silently keep running the emulated importer forever otherwise.
+        File disabledTisJassimp = new File(gameInstance.getGamePath(),
+                "android/arm64-v8a/libjassimp64.so.disabled");
+        if (disabledTisJassimp.isFile()) {
+            File activeTisJassimp = new File(disabledTisJassimp.getParentFile(), "libjassimp64.so");
+            if (!activeTisJassimp.exists() && disabledTisJassimp.renameTo(activeTisJassimp)) {
+                Log.i(LOG_TAG, "Re-enabled the game's ARM64 libjassimp64.so");
+            }
+        }
     }
 
     private static String selectJreFolder(String homePath, boolean preferJre21) {

@@ -136,7 +136,11 @@ public class GameActivity extends AppCompatActivity
         if (gameInstance == null)
             throw new RuntimeException("Game instance with name " + gameInstanceName + " not found");
 
-        perfOverlayEnabled = LauncherPreferences.requireSingleton().isShowPerfOverlay();
+        perfOverlayEnabled = InstanceDefaults.effectiveShowPerfOverlay(gameInstance,
+                LauncherPreferences.requireSingleton());
+        renderScale = InstanceDefaults.effectiveRenderScale(gameInstance,
+                LauncherPreferences.requireSingleton());
+        binding.inputControlsV.setRenderScale(renderScale);
         perfRendererLabel = InstanceDefaults.effectiveRenderer(gameInstance,
                 LauncherPreferences.requireSingleton()).name();
         if (perfOverlayEnabled) {
@@ -164,7 +168,8 @@ public class GameActivity extends AppCompatActivity
             @Override
             public void surfaceCreated(@NonNull SurfaceHolder holder) {
                 Log.d(LOG_TAG, "Game surface created.");
-                renderScale = LauncherPreferences.requireSingleton().getRenderScale();
+                renderScale = InstanceDefaults.effectiveRenderScale(gameInstance,
+                        LauncherPreferences.requireSingleton());
                 int width = (int) (binding.gameSv.getWidth() * renderScale);
                 int height = (int) (binding.gameSv.getHeight() * renderScale);
                 binding.gameSv.getHolder().setFixedSize(width, height);

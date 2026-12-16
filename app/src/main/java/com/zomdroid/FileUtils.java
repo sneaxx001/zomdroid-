@@ -184,6 +184,12 @@ public class FileUtils {
         return crc32.getValue();
     }
 
+    public interface CancelCheck {
+        boolean isCancelled();
+    }
+
+    public static final String CANCEL_MARKER = "DOWNLOAD_CANCELLED";
+
     /**
      * Downloads {@code urlStr} to {@code destFile}, resuming from a {@code .part}
      * file when one already exists. Reports progress in percent (0..100) through
@@ -193,6 +199,17 @@ public class FileUtils {
      */
     public static long downloadToFile(@NonNull String urlStr, @NonNull File destFile,
                                       TaskProgressListener listener) throws IOException {
+        return downloadToFile(urlStr, destFile, listener, null);
+    }
+
+    /**
+     * Same as {@link #downloadToFile(String, File, TaskProgressListener)} but polls
+     * {@code cancelCheck} while copying; cancelling keeps the {@code .part} file so the
+     * next attempt resumes from where it stopped.
+     */
+    public static long downloadToFile(@NonNull String urlStr, @NonNull File destFile,
+                                      TaskProgressListener listener,
+                                      CancelCheck cancelCheck) throws IOException {
         File parent = destFile.getParentFile();
         if (parent != null && !parent.exists() && !parent.mkdirs())
             throw new IOException("Failed to create directory " + parent);
@@ -232,6 +249,9 @@ public class FileUtils {
             byte[] buffer = new byte[1024 * 1024];
             int read;
             while ((read = in.read(buffer)) != -1) {
+                if (cancelCheck != null && cancelCheck.isCancelled()) {
+                    throw new IOException(CANCEL_MARKER);
+                }
                 out.write(buffer, 0, read);
                 done += read;
                 if (listener != null) {
@@ -248,6 +268,45 @@ public class FileUtils {
         if (!partFile.renameTo(destFile))
             throw new IOException("Failed to move " + partFile + " to " + destFile);
         return destFile.length();
+    }
+
+    /**
+     * Asks the server for the archive size with a HEAD request (following up to five
+     * redirects). Returns -1 when the server does not tell us; used only for a
+     * best-effort free-space check before a multi-gigabyte download.
+     */
+    public static long remoteContentLength(@NonNull String urlStr) {
+        String current = urlStr;
+        for (int hop = 0; hop < 5; hop++) {
+            HttpURLConnection connection = null;
+            try {
+                connection = (HttpURLConnection) new URL(current).openConnection();
+                connection.setRequestMethod("HEAD");
+                connection.setInstanceFollowRedirects(false);
+                connection.setConnectTimeout(15000);
+                connection.setReadTimeout(15000);
+                connection.setRequestProperty("User-Agent", "ZomdroidLauncher/1.12");
+                int code = connection.getResponseCode();
+                if (code == 301 || code == 302 || code == 303 || code == 307 || code == 308) {
+                    String location = connection.getHeaderField("Location");
+                    if (location == null || location.isEmpty()) return -1;
+                    current = new URL(new URL(current), location).toString();
+                    continue;
+                }
+                if (code == HttpURLConnection.HTTP_OK) {
+                    long length = connection.getContentLengthLong();
+                    String encoded = connection.getHeaderField("Content-Encoding");
+                    if (encoded != null && !encoded.equalsIgnoreCase("identity")) return -1;
+                    return length;
+                }
+                return -1;
+            } catch (IOException e) {
+                return -1;
+            } finally {
+                if (connection != null) connection.disconnect();
+            }
+        }
+        return -1;
     }
 
     public static String sha256Hex(@NonNull File file) throws IOException {

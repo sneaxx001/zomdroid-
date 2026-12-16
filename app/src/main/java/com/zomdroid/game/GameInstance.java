@@ -38,6 +38,10 @@ public class GameInstance {
     private String rendererOverride;
     private String vulkanDriverOverride;
     private String heapOverride;
+    private Float renderScaleOverride;
+    private String audioApiOverride;
+    private Boolean perfOverlayOverride;
+    private Boolean autoBackupEnabled;
 
     public GameInstance(String name, InstallationPreset preset) throws FileSystemException {
         this.name = name;
@@ -218,6 +222,39 @@ public class GameInstance {
 
     public void setHeapOverride(String heapOverride) {
         this.heapOverride = heapOverride;
+    }
+
+    public Float getRenderScaleOverride() {
+        return renderScaleOverride;
+    }
+
+    public void setRenderScaleOverride(Float renderScaleOverride) {
+        this.renderScaleOverride = renderScaleOverride;
+    }
+
+    public String getAudioApiOverride() {
+        return audioApiOverride;
+    }
+
+    public void setAudioApiOverride(String audioApiOverride) {
+        this.audioApiOverride = audioApiOverride;
+    }
+
+    public Boolean getPerfOverlayOverride() {
+        return perfOverlayOverride;
+    }
+
+    public void setPerfOverlayOverride(Boolean perfOverlayOverride) {
+        this.perfOverlayOverride = perfOverlayOverride;
+    }
+
+    /** Automatic pre-launch backup of the instance's saves is on unless explicitly disabled. */
+    public boolean isAutoBackupEnabled() {
+        return autoBackupEnabled == null || autoBackupEnabled;
+    }
+
+    public void setAutoBackupEnabled(boolean enabled) {
+        this.autoBackupEnabled = enabled;
     }
 
     public String getLdLibraryPathForEmulation() {

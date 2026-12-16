@@ -27,6 +27,7 @@ public class LauncherPreferences {
     private String performanceProfile = "";
     private boolean showPerfOverlay = false;
     private boolean touchControlsEnabled = false;
+    private boolean wifiOnlyDownloads = false;
 
     LauncherPreferences() {}
 
@@ -166,6 +167,15 @@ public class LauncherPreferences {
 
     public void setTouchControlsEnabled(boolean enabled) {
         touchControlsEnabled = enabled;
+        saveToPreferences();
+    }
+
+    public boolean isWifiOnlyDownloads() {
+        return wifiOnlyDownloads;
+    }
+
+    public void setWifiOnlyDownloads(boolean wifiOnlyDownloads) {
+        this.wifiOnlyDownloads = wifiOnlyDownloads;
         saveToPreferences();
     }
 
