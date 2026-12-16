@@ -2,7 +2,6 @@ package com.zomdroid;
 
 import android.annotation.SuppressLint;
 import android.content.Intent;
-import android.content.pm.ActivityInfo;
 import android.graphics.PixelFormat;
 import android.os.Bundle;
 import android.os.Handler;
@@ -90,6 +89,7 @@ public class GameActivity extends AppCompatActivity
 
         binding = ActivityGameBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
+        getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
 
         binding.gameSv.setFocusable(true);
         binding.gameSv.setFocusableInTouchMode(true);
@@ -127,7 +127,10 @@ public class GameActivity extends AppCompatActivity
                     WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
         }
 
-        setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE);
+        // Orientation is fixed to landscape in the manifest with configChanges. Calling
+        // setRequestedOrientation(SENSOR_LANDSCAPE) here let a 180-degree turn recreate the
+        // activity while the game was still loading Lua, which tore down the EGL surface and
+        // deadlocked onPause in the native surface wait (ANR).
 
         String gameInstanceName = getIntent().getStringExtra(EXTRA_GAME_INSTANCE_NAME);
         if (gameInstanceName == null)
@@ -293,7 +296,6 @@ public class GameActivity extends AppCompatActivity
     protected void onPause() {
         if (gamepadManager != null) gamepadManager.unregister();
         if (keyboardManager != null) keyboardManager.unregister();
-        try { GameLauncher.destroySurface(); } catch (Throwable ignored) {}
         super.onPause();
     }
 

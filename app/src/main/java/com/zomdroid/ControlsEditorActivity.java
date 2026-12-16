@@ -47,7 +47,7 @@ public class ControlsEditorActivity extends AppCompatActivity {
                     WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
         }
 
-        setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE);
+        setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE);
 
         binding.inputControlsV.setEditMode(true);
         binding.inputControlsV.setBackgroundColor(0xFF232323);

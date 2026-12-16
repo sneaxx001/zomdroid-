@@ -14,6 +14,8 @@
 #include <bits/stdatomic.h>
 #include <sys/sysinfo.h>
 #include <asm-generic/fcntl.h>
+#include <signal.h>
+#include <time.h>
 #include "logger.h"
 
 #define LOG_TAG "zomdroid-main"
@@ -78,10 +80,11 @@ static void monitor_stdio_and_memory() {
         if (i > 0) {
             buffer[i] = '\0';
             // splitting output into individual lines makes it easier for logcat to process and avoids truncation
-            char* line = strtok(buffer, "\n");
+            char* saveptr = NULL;
+            char* line = strtok_r(buffer, "\n", &saveptr);
             while (line) {
                 LOGI("%s", line);
-                line = strtok(NULL, "\n");
+                line = strtok_r(NULL, "\n", &saveptr);
             }
         }
 
@@ -337,12 +340,15 @@ void zomdroid_start_game(const char* game_dir_path, const char* library_dir_path
         return;
     }
 
-    // we handle abort, jvm handles segfault, clear other handlers possibly set by box64
+    // Keep our SIGABRT dialog; clear other classic handler set by box64. Never reset the
+    // realtime signals (32..__SIGRTMIN-1): Android/libcore reserves them (34 wakes a thread
+    // blocked on a closed socket) and giving them SIG_DFL kills the whole process silently.
+    // Also leave SIGSEGV at its default action so real faults produce a tombstone instead of
+    // being swallowed by SIG_IGN.
     struct sigaction sa = { 0 };
-    for(int sig = SIGHUP; sig < NSIG; sig++) {
-        if(sig == SIGSEGV) sa.sa_handler = SIG_IGN;
-        else if(sig == SIGABRT) continue;
-        else sa.sa_handler = SIG_DFL;
+    for (int sig = SIGHUP; sig < __SIGRTMIN; sig++) {
+        if (sig == SIGABRT) continue;
+        sa.sa_handler = SIG_DFL;
         sigaction(sig, &sa, NULL);
     }
 
@@ -412,8 +418,17 @@ void zomdroid_surface_deinit() {
     if (g_zomdroid_surface.is_used)
         g_zomdroid_surface.is_dirty = true;
 
-    if (g_zomdroid_surface.is_used)
-        pthread_cond_wait(&g_zomdroid_surface.ready_for_destroy_cond, &g_zomdroid_surface.mutex);
+    if (g_zomdroid_surface.is_used) {
+        // Never block the Android UI thread indefinitely if the renderer is busy/loading.
+        struct timespec deadline;
+        clock_gettime(CLOCK_REALTIME, &deadline);
+        deadline.tv_sec += 2;
+        int rc = pthread_cond_timedwait(&g_zomdroid_surface.ready_for_destroy_cond,
+                                        &g_zomdroid_surface.mutex, &deadline);
+        if (rc == ETIMEDOUT) {
+            LOGW("Timed out waiting for the renderer to release the surface");
+        }
+    }
 
     pthread_mutex_unlock(&g_zomdroid_surface.mutex);
 }
