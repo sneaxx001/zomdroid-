@@ -271,6 +271,33 @@ public class InstallerService extends Service implements TaskProgressListener {
         });
     }
 
+    /** Enforces the optional "unmetered/Wi-Fi only downloads" preference. */
+    private void ensureDownloadAllowed() throws IOException {
+        if (NetworkUtils.isWifiOnlyEnabled() && !NetworkUtils.isUnmetered(this)) {
+            throw new IOException(getString(R.string.wifi_only_blocked));
+        }
+    }
+
+    /**
+     * Best-effort pre-download free-space check from the server's Content-Length.
+     * Skipped when the server does not report a size (checked again during extraction).
+     */
+    private void checkFreeSpaceForDownload(String url, File destFile) throws IOException {
+        long remoteLength = FileUtils.remoteContentLength(url);
+        if (remoteLength <= 0) return;
+        File parent = destFile.getParentFile();
+        if (parent != null && !parent.isDirectory()) //noinspection ResultOfMethodCallIgnored
+            parent.mkdirs();
+        File part = new File(destFile.getAbsolutePath() + ".part");
+        long already = part.isFile() ? part.length() : 0;
+        long remaining = Math.max(0, remoteLength - already);
+        long free = (parent != null ? parent : destFile).getUsableSpace();
+        if (free > 0 && remaining > free) {
+            throw new IOException(getString(R.string.error_not_enough_space,
+                    remaining >> 20, free >> 20));
+        }
+    }
+
     private void doInstallMods(Intent intent) {
         String taskTitle = getString(R.string.dialog_title_installing_mods);
 
