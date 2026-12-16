@@ -244,6 +244,13 @@
                     android:textAppearance="?attr/textAppearanceTitleSmall" />
 
                 <com.google.android.material.button.MaterialButton
+                    android:id="@+id/instance_settings_marketplace_mb"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/content_spacing"
+                    android:text="@string/game_instance_marketplace" />
+
+                <com.google.android.material.button.MaterialButton
                     android:id="@+id/instance_settings_mods_mb"
                     style="?attr/materialButtonOutlinedStyle"
                     android:layout_width="match_parent"

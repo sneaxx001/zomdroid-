@@ -33,6 +33,7 @@ import com.zomdroid.game.InstallationPreset;
 import com.zomdroid.game.PresetManager;
 import com.zomdroid.gog.GogInstallerExtractor;
 import com.zomdroid.gog.PrefixedZip;
+import com.zomdroid.mods.Marketplace;
 import com.zomdroid.mods.ModPack;
 import com.zomdroid.perf.InstanceDefaults;
 
@@ -66,6 +67,7 @@ public class InstallerService extends Service implements TaskProgressListener {
     public static final String EXTRA_DOWNLOAD_URL = "com.zomdroid.InstallerService.EXTRA_DOWNLOAD_URL";
     public static final String EXTRA_MODS_MASK = "com.zomdroid.InstallerService.EXTRA_MODS_MASK";
     public static final String EXTRA_MOD_ZIP_URI = "com.zomdroid.InstallerService.EXTRA_MOD_ZIP_URI";
+    public static final String EXTRA_MARKET_MOD_ID = "com.zomdroid.InstallerService.EXTRA_MARKET_MOD_ID";
     private final IBinder binder = new LocalBinder();
     private static final ExecutorService executorService = Executors.newSingleThreadExecutor();
     private NotificationManagerCompat notificationManager;
@@ -111,6 +113,10 @@ public class InstallerService extends Service implements TaskProgressListener {
             }
             case DOWNLOAD_MOD_URL: {
                 doDownloadModUrl(intent);
+                break;
+            }
+            case INSTALL_MARKET_MOD: {
+                doInstallMarketMod(intent);
                 break;
             }
             case DELETE_GAME_INSTANCE: {
@@ -374,6 +380,45 @@ public class InstallerService extends Service implements TaskProgressListener {
                     file.delete();
             }
             finish(getString(R.string.dialog_title_mod_imported), null);
+        });
+    }
+
+    private void doInstallMarketMod(Intent intent) {
+        String taskTitle = getString(R.string.dialog_title_marketplace_installing);
+        startForeground(NOTIFICATION_ID, buildNotification(taskTitle));
+        this.taskState.postValue(new TaskState(taskTitle, null, -1, 0, false, false));
+
+        String gameInstanceName = intent.getStringExtra(EXTRA_GAME_INSTANCE_NAME);
+        String marketModId = intent.getStringExtra(EXTRA_MARKET_MOD_ID);
+        GameInstance gameInstance = gameInstanceName == null ? null
+                : GameInstanceManager.requireSingleton().getInstanceByName(gameInstanceName);
+        if (gameInstance == null || marketModId == null || marketModId.isEmpty()) {
+            finishWithError(getString(R.string.dialog_title_marketplace_failed),
+                    "Game instance or marketplace mod ID intent extra is missing");
+            return;
+        }
+        executorService.submit(() -> {
+            try {
+                List<String> installed = Marketplace.install(this, gameInstance, marketModId,
+                        this, () -> cancelRequested);
+                String message = installed.isEmpty() ? null
+                        : getString(R.string.marketplace_installed_summary,
+                        String.join(", ", installed));
+                finish(getString(R.string.dialog_title_marketplace_installed), message);
+            } catch (IOException e) {
+                String message;
+                if (FileUtils.CANCEL_MARKER.equals(e.getMessage())) {
+                    message = getString(R.string.download_paused_hint);
+                } else if (ModPack.NO_MOD_INFO_MARKER.equals(e.getMessage())) {
+                    message = getString(R.string.mod_import_no_mod_found);
+                } else {
+                    message = e.getMessage() == null || e.getMessage().isEmpty()
+                            ? e.toString() : e.getMessage();
+                }
+                finishWithError(getString(R.string.dialog_title_marketplace_failed), message);
+            } catch (Exception e) {
+                finishWithError(getString(R.string.dialog_title_marketplace_failed), e.toString());
+            }
         });
     }
 
@@ -1065,7 +1110,8 @@ public class InstallerService extends Service implements TaskProgressListener {
         DOWNLOAD_GAME_INSTANCE,
         INSTALL_MODS,
         IMPORT_MOD_ZIP,
-        DOWNLOAD_MOD_URL
+        DOWNLOAD_MOD_URL,
+        INSTALL_MARKET_MOD
     }
 
     public static class TaskState {

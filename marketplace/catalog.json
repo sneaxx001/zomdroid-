@@ -1,0 +1,331 @@
+{
+  "version": 1,
+  "mods": [
+    {
+      "id": "SkillRecoveryJournal",
+      "name": "Skill Recovery Journal",
+      "name_az": "Skill Recovery Journal",
+      "summary": "Craft a journal to record your skill levels and recover them after death.",
+      "summary_az": "Bacarıq səviyyələrini yazmaq və öldükdən sonra bərpa etmək üçün jurnal hazırla.",
+      "author": "Chuckleberry Finn",
+      "license": "Custom (see source)",
+      "source": "https://github.com/Chuckleberry-Finn/Skill-Recovery-Journal",
+      "url": "https://codeload.github.com/Chuckleberry-Finn/Skill-Recovery-Journal/zip/refs/heads/main",
+      "builds": [
+        "41",
+        "42"
+      ],
+      "requires42": [
+        "ChuckleberryFinnAlertSystem",
+        "errorMagnifier"
+      ]
+    },
+    {
+      "id": "ChuckleberryFinnAlertSystem",
+      "name": "Mod Update and Alert System",
+      "name_az": "Mod Update and Alert System",
+      "summary": "Update and error notification framework used by several mods.",
+      "summary_az": "Bir neçə modun istifadə etdiyi yeniləmə və xəta bildiriş çərçivəsi.",
+      "author": "Chuckleberry Finn",
+      "license": "Custom (see source)",
+      "source": "https://github.com/Chuckleberry-Finn/moddingAlertSystem",
+      "url": "https://codeload.github.com/Chuckleberry-Finn/moddingAlertSystem/zip/refs/heads/main",
+      "builds": [
+        "41",
+        "42"
+      ]
+    },
+    {
+      "id": "errorMagnifier",
+      "name": "errorMagnifier",
+      "name_az": "errorMagnifier",
+      "summary": "Enlarges and makes Lua error messages easier to read.",
+      "summary_az": "Lua xəta mesajlarını böyüdür və oxumağı asanlaşdırır.",
+      "author": "Chuckleberry Finn",
+      "license": "Custom (see source)",
+      "source": "https://github.com/Chuckleberry-Finn/errorMagnifier",
+      "url": "https://codeload.github.com/Chuckleberry-Finn/errorMagnifier/zip/refs/heads/main",
+      "builds": [
+        "41",
+        "42"
+      ],
+      "requires42": [
+        "ChuckleberryFinnAlertSystem"
+      ]
+    },
+    {
+      "id": "NamedLiterature",
+      "name": "Named Literature",
+      "name_az": "Named Literature",
+      "aliases": [
+        "Named Literature"
+      ],
+      "summary": "Gives books randomized titles from a list of 3000+ names.",
+      "summary_az": "Kitablara 3000-dən çox addan ibarət siyahıdan təsadüfi adlar verir.",
+      "author": "Chuckleberry Finn",
+      "license": "Custom (see source)",
+      "source": "https://github.com/Chuckleberry-Finn/Named-Literature",
+      "url": "https://codeload.github.com/Chuckleberry-Finn/Named-Literature/zip/refs/heads/main",
+      "builds": [
+        "42"
+      ],
+      "requires42": [
+        "ChuckleberryFinnAlertSystem",
+        "errorMagnifier"
+      ]
+    },
+    {
+      "id": "SwapIt",
+      "name": "SwapIt",
+      "name_az": "SwapIt",
+      "summary": "Swapping a hotslotted item exchanges it with the item in hand instead of moving it to the inventory.",
+      "summary_az": "Hotslot əşyasını dəyişəndə o, inventara getmək əvəzinə əldəki əşya ilə yerini dəyişir.",
+      "author": "Chuckleberry Finn & Nurver",
+      "license": "Custom (see source)",
+      "source": "https://github.com/Chuckleberry-Finn/SwapIt",
+      "url": "https://codeload.github.com/Chuckleberry-Finn/SwapIt/zip/refs/heads/main",
+      "builds": [
+        "41",
+        "42"
+      ],
+      "requires41": [
+        "EasyConfigChucked"
+      ],
+      "requires42": [
+        "ChuckleberryFinnAlertSystem",
+        "errorMagnifier"
+      ]
+    },
+    {
+      "id": "EasyConfigChucked",
+      "name": "Easy Config Chucked",
+      "name_az": "Easy Config Chucked",
+      "summary": "Configuration menu framework used by some mods (Sandbox+ compatible).",
+      "summary_az": "Bəzi modların istifadə etdiyi konfiqurasiya menyusu çərçivəsi (Sandbox+ uyğundur).",
+      "author": "Chuckleberry Finn",
+      "license": "Custom (see source)",
+      "source": "https://github.com/Chuckleberry-Finn/EasyConfigChucked",
+      "url": "https://codeload.github.com/Chuckleberry-Finn/EasyConfigChucked/zip/refs/heads/main",
+      "builds": [
+        "41",
+        "42"
+      ]
+    },
+    {
+      "id": "myclothinguimod",
+      "name": "PZ-ClothingUI",
+      "name_az": "PZ-ClothingUI",
+      "summary": "Alternative grid view for your equipped clothing items.",
+      "summary_az": "Geyinilmiş paltar əşyalarının alternativ cədvəl görünüşü.",
+      "author": "Ramp, pagep",
+      "license": "See source",
+      "source": "https://github.com/rempAut/PZ-ClothingUI",
+      "url": "https://codeload.github.com/rempAut/PZ-ClothingUI/zip/refs/heads/master",
+      "builds": [
+        "41",
+        "42"
+      ]
+    },
+    {
+      "id": "TheOnlyCure",
+      "name": "The Only Cure",
+      "name_az": "The Only Cure",
+      "summary": "Cut off a bitten limb to survive the infection. Supports single-player and multiplayer.",
+      "summary_az": "İnfeksiyadan sağ qalmaq üçün dişlənmiş üzvü kəs. Tək oyunçu və multiplayer dəstəklənir.",
+      "author": "Pao",
+      "license": "GPL-3.0",
+      "source": "https://github.com/ZioPao/The-Only-Cure",
+      "url": "https://codeload.github.com/ZioPao/The-Only-Cure/zip/refs/heads/main",
+      "builds": [
+        "42"
+      ]
+    },
+    {
+      "id": "YouDriveISleep",
+      "name": "You Drive I Sleep",
+      "name_az": "You Drive I Sleep",
+      "summary": "Lets you sleep while someone else is driving, for companion and quick-sleep mods.",
+      "summary_az": "Başqası sürərkən yata bilməyə imkan verir (yoldaş və sürətli yuxu modları üçün).",
+      "author": "Chuckleberry Finn",
+      "license": "AGPL-3.0",
+      "source": "https://github.com/Chuckleberry-Finn/You-Drive-I-Sleep",
+      "url": "https://codeload.github.com/Chuckleberry-Finn/You-Drive-I-Sleep/zip/refs/heads/main",
+      "builds": [
+        "41",
+        "42"
+      ]
+    },
+    {
+      "id": "NightVisionChucked",
+      "name": "Night Vision Chucked",
+      "name_az": "Night Vision Chucked",
+      "summary": "Night vision framework and API continuation of eris' Night Vision mod.",
+      "summary_az": "eris-in Night Vision modunun davamı olan gecəgörmə çərçivəsi və API-si.",
+      "author": "Chuckleberry Finn",
+      "license": "Custom (see source)",
+      "source": "https://github.com/Chuckleberry-Finn/Night-Vision-Chucked",
+      "url": "https://codeload.github.com/Chuckleberry-Finn/Night-Vision-Chucked/zip/refs/heads/main",
+      "builds": [
+        "42"
+      ],
+      "requires42": [
+        "ChuckleberryFinnAlertSystem",
+        "errorMagnifier"
+      ]
+    },
+    {
+      "id": "MinimalDisplayBars",
+      "name": "Minimal Display Bars",
+      "name_az": "Minimal Display Bars",
+      "summary": "Compact HUD bars for health, hunger, thirst, fatigue and other stats.",
+      "summary_az": "Sağlamlıq, aclıq, susuzluq, yorğunluq və digər göstəricilər üçün kompakt HUD zolaqları.",
+      "author": "ATPHHe",
+      "license": "MIT",
+      "source": "https://github.com/ATPHHe/Minimal-Display-Bars",
+      "url": "https://codeload.github.com/ATPHHe/Minimal-Display-Bars/zip/refs/heads/master",
+      "builds": [
+        "41"
+      ]
+    },
+    {
+      "id": "ProfessionFramework",
+      "name": "Profession Framework",
+      "name_az": "Profession Framework",
+      "summary": "Framework for mods that add new professions and traits.",
+      "summary_az": "Yeni peşə və xüsusiyyətlər əlavə edən modlar üçün çərçivə.",
+      "author": "Fenris_Wolf",
+      "license": "See source",
+      "source": "https://github.com/FWolfe/ProfessionFramework",
+      "url": "https://codeload.github.com/FWolfe/ProfessionFramework/zip/refs/heads/master",
+      "builds": [
+        "41"
+      ]
+    },
+    {
+      "id": "OutTheWindow",
+      "name": "Out the Window",
+      "name_az": "Out the Window",
+      "summary": "Throw corpses out of windows and over fences.",
+      "summary_az": "Cəsədləri pəncərədən və hasarlardan kənara at.",
+      "author": "quarantin",
+      "license": "AGPL-3.0",
+      "source": "https://github.com/quarantin/zomboid-out-the-window",
+      "url": "https://codeload.github.com/quarantin/zomboid-out-the-window/zip/refs/heads/main",
+      "builds": [
+        "41"
+      ]
+    },
+    {
+      "id": "BuildingMenu",
+      "name": "Building Menu",
+      "name_az": "Building Menu",
+      "summary": "Building framework with an improved construction interface (Build 41.78).",
+      "summary_az": "Təkmilləşdirilmiş tikinti interfeysi olan tikinti çərçivəsi (Build 41.78).",
+      "author": "Elyon",
+      "license": "GPL-3.0",
+      "source": "https://github.com/eI1on/pz-building-menu",
+      "url": "https://codeload.github.com/eI1on/pz-building-menu/zip/refs/heads/main",
+      "builds": [
+        "41"
+      ]
+    },
+    {
+      "id": "DLTS",
+      "name": "Def's Long Term Survival",
+      "name_az": "Def's Long Term Survival",
+      "summary": "Long-term survival content: drying, packaging, new recipes, workbooks and more.",
+      "summary_az": "Uzunmüddətli sağ qalma məzmunu: qurutma, qablaşdırma, yeni reseptlər, iş dəftərləri və s.",
+      "author": "DefbeatCZ",
+      "license": "MIT",
+      "source": "https://github.com/DefbeatCZ/DefsLTS",
+      "url": "https://codeload.github.com/DefbeatCZ/DefsLTS/zip/refs/heads/master",
+      "builds": [
+        "41"
+      ]
+    },
+    {
+      "id": "BetterSortCC",
+      "name": "Better Sorting",
+      "name_az": "Better Sorting",
+      "summary": "Overhauls inventory item categories and item names.",
+      "summary_az": "İnventar əşya kateqoriyalarını və adlarını yenidən təşkil edir.",
+      "author": "ChobitsCrazy",
+      "license": "GPL-3.0",
+      "source": "https://github.com/Chuckleberry-Finn/BetterSorting",
+      "url": "https://codeload.github.com/Chuckleberry-Finn/BetterSorting/zip/refs/heads/main",
+      "builds": [
+        "41"
+      ]
+    },
+    {
+      "id": "MoreRecursiveInventories",
+      "name": "More Recursive Inventory Checks",
+      "name_az": "More Recursive Inventory Checks",
+      "summary": "Makes many inventory actions search nested containers and vehicle inventories too.",
+      "summary_az": "Bir çox inventar əməliyyatının iç-içə konteynerlərdə və nəqliyyat vasitələrində də axtarış etməsini təmin edir.",
+      "author": "Chuckleberry Finn",
+      "license": "AGPL-3.0",
+      "source": "https://github.com/Chuckleberry-Finn/More-Recursive-Inventories",
+      "url": "https://codeload.github.com/Chuckleberry-Finn/More-Recursive-Inventories/zip/refs/heads/main",
+      "builds": [
+        "41"
+      ]
+    },
+    {
+      "id": "NormalizeCharWindow",
+      "name": "Normalize Character Window",
+      "name_az": "Normalize Character Window",
+      "summary": "Fixes the character info window not saving its pinned/collapsed state.",
+      "summary_az": "Xarakter məlumat pəncərəsinin bərkidilmiş/yığılmış vəziyyətini yadda saxlamaması problemini düzəldir.",
+      "author": "Chuckleberry Finn",
+      "license": "AGPL-3.0",
+      "source": "https://github.com/Chuckleberry-Finn/Normalize-Character-Window",
+      "url": "https://codeload.github.com/Chuckleberry-Finn/Normalize-Character-Window/zip/refs/heads/main",
+      "builds": [
+        "41"
+      ]
+    },
+    {
+      "id": "OOG",
+      "name": "Out Of Gas",
+      "name_az": "Out Of Gas",
+      "summary": "Push and rotate vehicles by hand when you run out of fuel (single-player).",
+      "summary_az": "Yanacaq bitdikdə avtomobilləri əl ilə itələ və döndər (tək oyunçu).",
+      "author": "Team Orbit",
+      "license": "See source",
+      "source": "https://github.com/ZioPao/OutOfGas",
+      "url": "https://codeload.github.com/ZioPao/OutOfGas/zip/refs/heads/master",
+      "builds": [
+        "41"
+      ]
+    },
+    {
+      "id": "RepairablePowerGrid",
+      "name": "Repairable Power Grid",
+      "name_az": "Repairable Power Grid",
+      "summary": "Adds admin powerlines and sandbox options to repair the power grid.",
+      "summary_az": "Enerji şəbəkəsini təmir etmək üçün admin elektrik xətləri və sandbox seçimləri əlavə edir.",
+      "author": "Glytch3r / Gleg",
+      "license": "See source",
+      "source": "https://github.com/ZioPao/RepairablePowerGrid",
+      "url": "https://codeload.github.com/ZioPao/RepairablePowerGrid/zip/refs/heads/master",
+      "builds": [
+        "41"
+      ]
+    },
+    {
+      "id": "AUTOEATING",
+      "name": "Auto-Eating",
+      "name_az": "Auto-Eating",
+      "summary": "Automatically eats favorited food from your main inventory.",
+      "summary_az": "Əsas inventardakı seçilmiş (favorit) yeməkləri avtomatik yeyir.",
+      "author": "Chuckleberry Finn",
+      "license": "See source",
+      "source": "https://github.com/Chuckleberry-Finn/AutoEat",
+      "url": "https://codeload.github.com/Chuckleberry-Finn/AutoEat/zip/refs/heads/main",
+      "builds": [
+        "41"
+      ]
+    }
+  ]
+}

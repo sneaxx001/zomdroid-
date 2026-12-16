@@ -18,7 +18,11 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
 import java.util.stream.Stream;
 
 /**
@@ -203,49 +207,260 @@ public final class ModPack {
     }
 
     /**
-     * Imports a Workshop-style mod .zip (e.g. Project Viewpoint) into
-     * {@code Zomboid/mods}. Recognizes archives that contain {@code mod.info}
-     * at the root, inside a single top-level folder, or in the Workshop
-     * {@code mods/<ModId>/} layout, and pre-approves their java jars.
+     * A mod folder that was just installed from an archive.
      */
-    public static void importModZip(GameInstance gameInstance, InputStream zipIn,
-                                    TaskProgressListener listener) throws IOException {
+    public static final class ImportedMod {
+        public final String id;
+        public final File directory;
+        public final List<String> requires;
+
+        ImportedMod(String id, File directory, List<String> requires) {
+            this.id = id;
+            this.directory = directory;
+            this.requires = requires;
+        }
+    }
+
+    /**
+     * Imports a Workshop-style or GitHub mod .zip into {@code Zomboid/mods}.
+     * Recognizes archives that contain {@code mod.info} at the root, inside a
+     * single top-level folder, in the {@code Contents/mods/<Name>/} layout
+     * (including Build 42 version subfolders such as {@code 42/}, {@code 42.20.1/}
+     * and {@code common/}), and in the Workshop {@code mods/<ModId>/} layout.
+     * Whole mod folders are copied so versioned folders stay intact. Java jars
+     * found in the imported mod are pre-approved in {@code mod_approvals.json}.
+     *
+     * @return the imported mods with their IDs and active-build dependencies
+     */
+    public static List<ImportedMod> importModZip(GameInstance gameInstance, InputStream zipIn,
+                                                 TaskProgressListener listener) throws IOException {
         File staging = new File(gameInstance.getModsPath(), ".import_tmp");
         deleteTree(staging);
         if (!staging.mkdirs()) throw new IOException("Failed to create " + staging);
+        List<ImportedMod> imported = new ArrayList<>();
         try {
             FileUtils.extractZipToDisk(zipIn, staging.getAbsolutePath(), listener, -1);
 
-            List<File> modInfoRoots = new ArrayList<>();
-            try (Stream<java.nio.file.Path> walk = Files.walk(staging.toPath(), 4)) {
-                walk.filter(p -> p.getFileName() != null
-                                && p.getFileName().toString().equals("mod.info"))
-                        .forEach(p -> modInfoRoots.add(p.getParent().toFile()));
-            }
-            if (modInfoRoots.isEmpty()) {
+            List<File> modRoots = findModRoots(staging);
+            if (modRoots.isEmpty()) {
                 throw new IOException(NO_MOD_INFO_MARKER);
             }
 
             File modsDir = new File(gameInstance.getModsPath());
-            for (File modRoot : modInfoRoots) {
-                String modId = parseModInfoValue(new File(modRoot, "mod.info"), "id");
-                if (modId == null || modId.isEmpty()) modId = modRoot.getName();
-                modId = modId.replaceAll("[^A-Za-z0-9_.-]", "_");
+            if (!modsDir.exists() && !modsDir.mkdirs()) {
+                throw new IOException("Failed to create " + modsDir);
+            }
+            for (File modRoot : modRoots) {
+                String modId = resolveModId(gameInstance, modRoot);
+                if (modId == null || modId.trim().isEmpty()) modId = modRoot.getName();
+                modId = modId.trim().replaceAll("[^A-Za-z0-9_.-]", "_");
+                if (modId.isEmpty() || modId.equals(".") || modId.equals("..")) {
+                    modId = "mod_" + System.nanoTime();
+                }
                 File dest = new File(modsDir, modId);
                 deleteTree(dest);
                 copyTree(modRoot.toPath(), dest.toPath());
 
                 List<File> jars = new ArrayList<>();
-                for (String jarEntry : parseMultiModInfoValues(
-                        new File(dest, "mod.info"), "javaJarFile")) {
-                    File jar = new File(dest, jarEntry.replace('\\', '/'));
-                    if (jar.exists()) jars.add(jar);
+                try (Stream<java.nio.file.Path> walk = Files.walk(dest.toPath(), 5)) {
+                    walk.filter(p -> p.getFileName() != null
+                                    && p.getFileName().toString().equalsIgnoreCase("mod.info"))
+                            .forEach(p -> {
+                                File info = p.toFile();
+                                for (String jarEntry : parseMultiModInfoValues(info, "javaJarFile")) {
+                                    if (jarEntry == null || jarEntry.trim().isEmpty()) continue;
+                                    String rel = jarEntry.trim().replace('\\', '/');
+                                    File jar = new File(info.getParentFile(), rel);
+                                    if (!jar.isFile()) jar = new File(dest, rel);
+                                    if (jar.isFile() && !jars.contains(jar)) jars.add(jar);
+                                }
+                            });
                 }
                 seedApprovals(gameInstance.getHomePath(), modId, jars);
+                imported.add(new ImportedMod(modId, dest, collectRequires(gameInstance, dest)));
             }
+            return imported;
         } finally {
             deleteTree(staging);
         }
+    }
+
+    private static List<File> findModRoots(File staging) throws IOException {
+        java.nio.file.Path stagingPath = staging.toPath();
+
+        // Standard "Contents/mods/<ModName>" (also lowercase "contents/mods")
+        // and root "mods/<ModName>" layouts. Pick the shallowest mods container
+        // so add-on folders nested under a repository's addons/ folder are not
+        // installed together with the main mod.
+        List<File> containers = new ArrayList<>();
+        try (Stream<java.nio.file.Path> walk = Files.walk(stagingPath, 9)) {
+            walk.filter(Files::isDirectory)
+                    .filter(p -> p.getFileName() != null
+                            && p.getFileName().toString().equalsIgnoreCase("mods"))
+                    .forEach(p -> containers.add(p.toFile()));
+        }
+        int bestDepth = Integer.MAX_VALUE;
+        List<File> bestContainers = new ArrayList<>();
+        for (File container : containers) {
+            File[] children = container.listFiles(File::isDirectory);
+            boolean hasMod = containsModInfoTop(container);
+            if (children != null && !hasMod) {
+                for (File child : children) {
+                    if (containsModInfoTop(child) || hasAnyVersionModInfo(child)) {
+                        hasMod = true;
+                        break;
+                    }
+                }
+            }
+            if (!hasMod) continue;
+            int depth = stagingPath.relativize(container.toPath()).getNameCount();
+            if (depth < bestDepth) {
+                bestDepth = depth;
+                bestContainers.clear();
+                bestContainers.add(container);
+            } else if (depth == bestDepth) {
+                bestContainers.add(container);
+            }
+        }
+        if (!bestContainers.isEmpty()) {
+            List<File> roots = new ArrayList<>();
+            for (File container : bestContainers) {
+                if (containsModInfoTop(container)) roots.add(container);
+                File[] children = container.listFiles(File::isDirectory);
+                if (children == null) continue;
+                Arrays.sort(children, Comparator.comparing(File::getName,
+                        String.CASE_INSENSITIVE_ORDER));
+                for (File child : children) {
+                    if (containsModInfoTop(child) || hasAnyVersionModInfo(child)) {
+                        roots.add(child);
+                    }
+                }
+            }
+            if (!roots.isEmpty()) return roots;
+        }
+
+        // mod.info directly at the archive root.
+        if (containsModInfoTop(staging)) {
+            return Collections.singletonList(staging);
+        }
+
+        // Single GitHub wrapper folder, e.g. Repo-main/mod.info or Repo-main/42/mod.info.
+        File[] topDirs = staging.listFiles(File::isDirectory);
+        if (topDirs != null && topDirs.length == 1) {
+            File top = topDirs[0];
+            if (containsModInfoTop(top) || hasAnyVersionModInfo(top)) {
+                return Collections.singletonList(top);
+            }
+        }
+
+        // Fallback: directories that contain mod.info or a versioned mod.info.
+        List<File> candidates = new ArrayList<>();
+        try (Stream<java.nio.file.Path> walk = Files.walk(stagingPath, 6)) {
+            walk.filter(Files::isDirectory).forEach(p -> {
+                File dir = p.toFile();
+                if (containsModInfoTop(dir) || hasAnyVersionModInfo(dir)) {
+                    candidates.add(dir);
+                }
+            });
+        }
+        candidates.sort(Comparator.comparingInt(f ->
+                stagingPath.relativize(f.toPath()).getNameCount()));
+        List<File> roots = new ArrayList<>();
+        for (File candidate : candidates) {
+            boolean nested = false;
+            for (File root : roots) {
+                if (candidate.getAbsolutePath().startsWith(root.getAbsolutePath() + File.separator)) {
+                    nested = true;
+                    break;
+                }
+            }
+            if (!nested) roots.add(candidate);
+        }
+        return roots;
+    }
+
+    private static boolean containsModInfoTop(File dir) {
+        return findDirectModInfo(dir) != null;
+    }
+
+    private static File findDirectModInfo(File dir) {
+        if (dir == null) return null;
+        File direct = new File(dir, "mod.info");
+        if (direct.isFile()) return direct;
+        File[] files = dir.listFiles();
+        if (files == null) return null;
+        for (File file : files) {
+            if (file.isFile() && file.getName().equalsIgnoreCase("mod.info")) return file;
+        }
+        return null;
+    }
+
+    private static boolean isVersionDirName(String name) {
+        if (name == null) return false;
+        String lower = name.toLowerCase(Locale.ROOT);
+        return lower.equals("common") || lower.equals("41") || lower.startsWith("41.")
+                || lower.equals("42") || lower.startsWith("42.");
+    }
+
+    private static boolean hasAnyVersionModInfo(File root) {
+        File[] children = root.listFiles(File::isDirectory);
+        if (children == null) return false;
+        for (File child : children) {
+            if (isVersionDirName(child.getName()) && findDirectModInfo(child) != null) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Returns all mod.info files for the active build's version folders. */
+    private static List<File> activeModInfos(GameInstance gameInstance, File root) {
+        List<File> infos = new ArrayList<>();
+        boolean build42 = gameInstance.isBuild42();
+        File[] children = root.listFiles(File::isDirectory);
+        if (children != null) {
+            Arrays.sort(children, Comparator.comparing(File::getName,
+                    String.CASE_INSENSITIVE_ORDER));
+            for (File child : children) {
+                String lower = child.getName().toLowerCase(Locale.ROOT);
+                boolean active = build42
+                        ? (lower.equals("42") || lower.startsWith("42.") || lower.equals("common"))
+                        : (lower.equals("41") || lower.startsWith("41."));
+                if (!active) continue;
+                File info = findDirectModInfo(child);
+                if (info != null) infos.add(info);
+            }
+        }
+        if (infos.isEmpty()) {
+            File direct = findDirectModInfo(root);
+            if (direct != null) infos.add(direct);
+        }
+        return infos;
+    }
+
+    private static String resolveModId(GameInstance gameInstance, File root) {
+        // Build 42 version folders sometimes carry a slightly different id than
+        // the legacy root mod.info (e.g. "NamedLiterature" vs "Named Literature"),
+        // so prefer the active build's mod.info.
+        for (File info : activeModInfos(gameInstance, root)) {
+            String id = parseModInfoValue(info, "id");
+            if (id != null && !id.trim().isEmpty()) return id.trim();
+        }
+        return null;
+    }
+
+    private static List<String> collectRequires(GameInstance gameInstance, File root) {
+        java.util.LinkedHashSet<String> requires = new java.util.LinkedHashSet<>();
+        for (File info : activeModInfos(gameInstance, root)) {
+            for (String requireValue : parseMultiModInfoValues(info, "require")) {
+                for (String part : requireValue.split(",")) {
+                    String dep = part.trim();
+                    while (dep.startsWith("\\")) dep = dep.substring(1).trim();
+                    if (!dep.isEmpty()) requires.add(dep);
+                }
+            }
+        }
+        return new ArrayList<>(requires);
     }
 
     private static String fetchText(String urlStr) {

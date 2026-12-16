@@ -22,6 +22,11 @@
         android:title="@string/game_instance_import_mod_url"
         app:showAsAction="never"/>
     <item
+        android:id="@+id/action_game_instance_marketplace"
+        android:icon="@drawable/mt_icon_stack"
+        android:title="@string/game_instance_marketplace"
+        app:showAsAction="never"/>
+    <item
         android:id="@+id/action_game_instance_manage_mods"
         android:icon="@drawable/mt_icon_stack"
         android:title="@string/game_instance_manage_mods"

@@ -25,6 +25,9 @@
         <action
             android:id="@+id/action_open_instance_settings_fragment"
             app:destination="@id/instance_settings_fragment"/>
+        <action
+            android:id="@+id/action_open_marketplace_fragment"
+            app:destination="@id/marketplace_fragment"/>
     </fragment>
 
     <fragment
@@ -65,6 +68,19 @@
         android:name="com.zomdroid.fragments.InstanceSettingsFragment"
         android:label="@string/fragment_label_instance_settings"
         tools:layout="@layout/fragment_instance_settings">
+        <argument
+            android:name="instanceName"
+            app:argType="string" />
+        <action
+            android:id="@+id/action_instance_settings_to_marketplace"
+            app:destination="@id/marketplace_fragment" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/marketplace_fragment"
+        android:name="com.zomdroid.fragments.MarketplaceFragment"
+        android:label="@string/fragment_label_marketplace"
+        tools:layout="@layout/fragment_marketplace">
         <argument
             android:name="instanceName"
             app:argType="string" />

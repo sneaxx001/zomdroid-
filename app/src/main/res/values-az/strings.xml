@@ -302,4 +302,30 @@
     <string name="diagnostics_share">Paylaş</string>
     <string name="diagnostics_log_share">Son logu paylaş</string>
     <string name="diagnostics_no_log">Log faylı tapılmadı.</string>
+
+    <string name="game_instance_marketplace">Mod Marketi…</string>
+    <string name="fragment_label_marketplace">Mod Marketi</string>
+    <string name="marketplace_title">Mod Marketi</string>
+    <string name="marketplace_build_hint">Build %1$s üçün modlar göstərilir. Nüsxənin build-i dəyişdikdə bu kataloq avtomatik dəyişir.</string>
+    <string name="marketplace_search_hint">Modlarda axtar…</string>
+    <string name="marketplace_loading">Mod kataloqu yüklənir…</string>
+    <string name="marketplace_empty">Bu build üçün uyğun mod tapılmadı.</string>
+    <string name="marketplace_search_empty">Axtarışa uyğun mod tapılmadı.</string>
+    <string name="marketplace_install">1 kliklə quraşdır</string>
+    <string name="marketplace_installed">Quraşdırılıb</string>
+    <string name="marketplace_requires">Tələb edir: %1$s (avtomatik yüklənəcək)</string>
+    <string name="marketplace_meta">%1$s • Lisenziya: %2$s</string>
+    <string name="marketplace_builds">Build %1$s</string>
+    <string name="marketplace_tip">Quraşdırılan modlar avtomatik aktivləşdirilir və «Modları idarə et» bölməsində görünür.</string>
+    <string name="marketplace_downloading_mod">%1$s yüklənir…</string>
+    <string name="marketplace_installing_mod">%1$s quraşdırılır…</string>
+    <string name="marketplace_download_failed">%1$s yüklənmədi: %2$s</string>
+    <string name="marketplace_missing_dependency">Tələb olunan «%1$s» asılılığı Build %2$s üçün marketdə yoxdur.</string>
+    <string name="marketplace_mod_not_found">Mod market kataloqunda tapılmadı.</string>
+    <string name="marketplace_unsupported_build">%1$s Build %2$s ilə uyğun deyil.</string>
+    <string name="marketplace_catalog_failed">Mod kataloqu yüklənmədi: %1$s</string>
+    <string name="dialog_title_marketplace_installing">Marketdən quraşdırılır…</string>
+    <string name="dialog_title_marketplace_installed">Modlar quraşdırıldı</string>
+    <string name="dialog_title_marketplace_failed">Marketdən quraşdırma uğursuz oldu</string>
+    <string name="marketplace_installed_summary">Quraşdırıldı: %1$s</string>
 </resources>

@@ -131,6 +131,12 @@ public class InstanceSettingsFragment extends Fragment {
         bindValues();
 
         binding.instanceSettingsSaveMb.setOnClickListener(v -> saveSettings());
+        binding.instanceSettingsMarketplaceMb.setOnClickListener(v -> {
+            Bundle args = new Bundle();
+            args.putString("instanceName", instance.getName());
+            Navigation.findNavController(v).navigate(
+                    R.id.action_instance_settings_to_marketplace, args);
+        });
         binding.instanceSettingsModsMb.setOnClickListener(v ->
                 ModsDialog.show(this, instance, null));
         binding.instanceSettingsAddModMb.setOnClickListener(v -> modZipLauncher.launch(new String[]{

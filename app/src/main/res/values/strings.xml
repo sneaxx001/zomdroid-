@@ -312,4 +312,30 @@
     <string name="diagnostics_share">Share</string>
     <string name="diagnostics_log_share">Share last log</string>
     <string name="diagnostics_no_log">No log file found.</string>
+
+    <string name="game_instance_marketplace">Mod marketplace…</string>
+    <string name="fragment_label_marketplace">Mod marketplace</string>
+    <string name="marketplace_title">Mod marketplace</string>
+    <string name="marketplace_build_hint">Showing mods for Build %1$s. Changing the instance build switches this catalog automatically.</string>
+    <string name="marketplace_search_hint">Search mods…</string>
+    <string name="marketplace_loading">Loading mod catalog…</string>
+    <string name="marketplace_empty">No compatible mods found for this build.</string>
+    <string name="marketplace_search_empty">No mods match your search.</string>
+    <string name="marketplace_install">Install in 1 tap</string>
+    <string name="marketplace_installed">Installed</string>
+    <string name="marketplace_requires">Requires: %1$s (downloaded automatically)</string>
+    <string name="marketplace_meta">%1$s • License: %2$s</string>
+    <string name="marketplace_builds">Build %1$s</string>
+    <string name="marketplace_tip">Installed mods are enabled automatically and appear under Manage mods.</string>
+    <string name="marketplace_downloading_mod">Downloading %1$s…</string>
+    <string name="marketplace_installing_mod">Installing %1$s…</string>
+    <string name="marketplace_download_failed">Could not download %1$s: %2$s</string>
+    <string name="marketplace_missing_dependency">Required dependency «%1$s» is not available in the marketplace for Build %2$s.</string>
+    <string name="marketplace_mod_not_found">Mod not found in the marketplace catalog.</string>
+    <string name="marketplace_unsupported_build">%1$s is not compatible with Build %2$s.</string>
+    <string name="marketplace_catalog_failed">Could not load the mod catalog: %1$s</string>
+    <string name="dialog_title_marketplace_installing">Installing from marketplace…</string>
+    <string name="dialog_title_marketplace_installed">Mods installed</string>
+    <string name="dialog_title_marketplace_failed">Marketplace install failed</string>
+    <string name="marketplace_installed_summary">Installed: %1$s</string>
 </resources>

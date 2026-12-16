@@ -275,6 +275,11 @@ public class LauncherFragment extends Fragment {
                                 args.putString("instanceName", gameInstance.getName());
                                 Navigation.findNavController(v).navigate(
                                         R.id.action_open_instance_settings_fragment, args);
+                            } else if (itemId == R.id.action_game_instance_marketplace) {
+                                Bundle args = new Bundle();
+                                args.putString("instanceName", gameInstance.getName());
+                                Navigation.findNavController(v).navigate(
+                                        R.id.action_open_marketplace_fragment, args);
                             } else if (itemId == R.id.action_game_instance_manage_mods) {
                                 ModsDialog.show(LauncherFragment.this, gameInstance,
                                         () -> adapter.notifyDataSetChanged());
